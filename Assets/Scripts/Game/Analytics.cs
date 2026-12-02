@@ -32,6 +32,7 @@ namespace CargoSort.Game
     }
 
     /// <summary>
+    /// Every event also goes to our own server (ServerAnalytics; dashboard at {server}/admin).
     /// The events we need to tune the game: where players quit, which levels they fail,
     /// what boosters and ads they use, and whether they come back.
     /// </summary>
@@ -148,11 +149,15 @@ namespace CargoSort.Game
         {
             try { Service?.Progression(status, LevelId(n), fields); }
             catch (System.Exception e) { Debug.LogWarning("[Analytics] " + e.Message); }
+            try { ServerAnalytics.Add("level_" + status, n <= 0 ? 0 : n, fields); }
+            catch (System.Exception e) { Debug.LogWarning("[Analytics] " + e.Message); }
         }
 
         private static void Send(string name, IDictionary<string, object> fields)
         {
             try { Service?.Event(name, fields); }
+            catch (System.Exception e) { Debug.LogWarning("[Analytics] " + e.Message); }
+            try { ServerAnalytics.Add(name, fields != null && fields.TryGetValue("level", out var l) ? ServerAnalytics.LevelNumber(l) : -1, fields); }
             catch (System.Exception e) { Debug.LogWarning("[Analytics] " + e.Message); }
         }
     }

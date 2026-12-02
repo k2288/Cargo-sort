@@ -1,4 +1,4 @@
-# Cargo Sort server (Rush Week leaderboard)
+# Cargo Sort server (Rush Week leaderboard and game analytics)
 
 A small server that puts players into Rush Week groups of 30 and keeps their points. Empty seats in a
 group are filled with computer rivals (marked `bot`), so a group always has 30 rows. The game works
@@ -11,14 +11,14 @@ Plain Node.js 22.13 or newer, using Node's built-in SQLite. There are no package
 ```
 cd server
 npm start          # http://localhost:8080/health -> {"ok":true}
-npm test           # 6 tests
+npm test           # 10 tests
 ```
 
 ## Run it with Docker (for a cloud host)
 
 ```
 docker build -t cargo-sort-server server
-docker run -d --name cargo -p 8080:8080 -v cargo-data:/data --restart unless-stopped cargo-sort-server
+docker run -d --name cargo -p 8080:8080 -v cargo-data:/data -e ADMIN_KEY=choose-a-long-password --restart unless-stopped cargo-sort-server
 ```
 
 The database is one file, `/data/cargo.db`, on the `cargo-data` volume. Back that file up.
@@ -43,7 +43,25 @@ when it runs behind their proxy, and keep one instance (SQLite is a single file)
 | `DB_PATH` | `./data/cargo.db` | Database file |
 | `UTC_OFFSET` | 210 | Minutes from UTC; weeks start Saturday 00:00 at this offset (210 = Iran) |
 | `BLOCKED_WORDS` | `./blocked-words.txt` | Words not allowed in player names, one per line |
+| `ADMIN_KEY` | (none) | Password for the analytics dashboard at `/admin`. Without it the dashboard is off (events are still stored) |
+| `EVENTS_KEEP_DAYS` | 120 | Single events older than this are deleted; daily player counts are kept |
 | `TRUST_PROXY` | off | `1` behind a reverse proxy, to read the player's address from `X-Forwarded-For` |
+
+## Analytics dashboard
+
+The game sends its analytics events (the same ones GameAnalytics gets) to `POST /v1/events`, in batches.
+Open `http://your-server/admin`, type the `ADMIN_KEY`, and you see:
+
+- players ever, players today and in the last 7 days
+- installs and players per day
+- **do new players come back?** For each install day, how many played again 1, 3 and 7 days later
+- **levels**: players, win rate, and how many players *stopped* at each level (their highest level, no play for 3 days).
+  The red rows are where players give up.
+- purchases (paid and failed), ads watched, boosters, offers shown, rate-prompt answers, stores and versions
+
+Development builds are marked as test builds and left out unless you tick "include test builds".
+
+Over plain `http://` the key travels unencrypted. Use a long random key, and move the server to HTTPS when you can.
 
 ## API
 
@@ -56,6 +74,8 @@ All answers are JSON. Every call except `/v1/join` needs the token that `/v1/joi
 | `POST /v1/score` | `{token, week, points, lang}` | the group (below); 409 if `week` is not this week |
 | `GET /v1/group` | `?token=&lang=` | `{week, endsInSec, rank, points, rows: [{name, points, me, bot}]}` |
 | `GET /v1/result` | `?token=&week=` | `{week, rank, points}` for a finished week (rank 0 = didn't play) |
+| `POST /v1/events` | `{device, store, version, lang, dev, events: [{t, n, l, d}]}` (no token; up to 200 events) | `{ok, accepted}` |
+| `GET /admin/data` | `?days=30&dev=0`, header `X-Admin-Key` | the dashboard numbers |
 
 ## Cheating limits
 
@@ -65,5 +85,7 @@ create at most 30 players an hour. Prizes are paid by the game from the rank the
 
 ## Privacy
 
-The server stores a random token, the player's name and their weekly points. It stores no device id,
-account or contact details. Mention the name and points in the game's privacy policy.
+The server stores a random token, the player's name and their weekly points. For analytics it stores a
+random id the game makes on first start (not a phone id), the store, game version and language, and the
+game events (levels played, ads watched, purchases). It stores no account or contact details. Mention the
+name, points and gameplay statistics in the game's privacy policy.

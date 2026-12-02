@@ -15,6 +15,8 @@
 //   GET  /v1/group?token=..&lang=en|fa      -> group: {week, endsInSec, rank, points, rows:[{name, points, me, bot}]}
 //   GET  /v1/result?token=..&week=N         -> {week, rank, points} for a finished week (rank 0 = not in a group)
 //   GET  /health                            -> {ok: true}
+//   POST /v1/events {device, store, version, lang, dev, events:[{t, n, l, d}]} -> {ok, accepted}  (game analytics, no token)
+//   GET  /admin                             -> analytics dashboard (needs ADMIN_KEY; see analytics.js)
 "use strict";
 
 const http = require("node:http");
@@ -23,6 +25,8 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 const rush = require("./rush");
+const { createAnalytics } = require("./analytics");
+const DASHBOARD = fs.readFileSync(path.join(__dirname, "dashboard.html"), "utf8");
 
 const PORT = +(process.env.PORT || 8080);
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, "..", "data", "cargo.db");
@@ -54,8 +58,10 @@ function loadBlocked(file) {
 }
 
 /** The app: request handler plus helpers, so tests can run it on an in-memory database with a fake clock. */
-function createApp({ db, now = () => Date.now(), offset = UTC_OFFSET, blocked = [], trustProxy = process.env.TRUST_PROXY === "1", joinLimit = JOINS_PER_IP_HOUR }) {
+function createApp({ db, now = () => Date.now(), offset = UTC_OFFSET, blocked = [], trustProxy = process.env.TRUST_PROXY === "1", joinLimit = JOINS_PER_IP_HOUR,
+  adminKey = process.env.ADMIN_KEY || "" }) {
   const joins = new Map(); // ip -> [times]
+  const analytics = createAnalytics({ db, now, offset, adminKey, keepDays: +(process.env.EVENTS_KEEP_DAYS || 120) });
   const q = {
     playerByToken: db.prepare("SELECT id, name FROM players WHERE token = ?"),
     addPlayer: db.prepare("INSERT INTO players (token, name, created) VALUES (?, ?, ?)"),
@@ -127,16 +133,41 @@ function createApp({ db, now = () => Date.now(), offset = UTC_OFFSET, blocked = 
     "GET /health": () => ({ ok: true }),
   };
 
+  analytics.cleanup();
+  const timer = setInterval(() => { try { analytics.cleanup(); } catch (e) { console.error(e); } }, 6 * 3600 * 1000);
+  timer.unref();
+
   return async function handle(req, res) {
     const headers = { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Cache-Control": "no-store" };
+      "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Cache-Control": "no-store" };
     const send = (status, obj) => { res.writeHead(status, headers); res.end(JSON.stringify(obj)); };
     if (req.method === "OPTIONS") return send(204, {});
     const url = new URL(req.url, "http://x");
+    const ip = (trustProxy && String(req.headers["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket.remoteAddress || "?";
+
+    // Analytics dashboard (only when ADMIN_KEY is set on the server)
+    if (req.method === "GET" && url.pathname === "/admin") {
+      if (!analytics.enabled) return send(404, { error: "not_found" });
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+      return res.end(DASHBOARD);
+    }
+    if (req.method === "GET" && url.pathname === "/admin/data") {
+      if (!analytics.isAdmin(req.headers["x-admin-key"])) return send(401, { error: "bad_key" });
+      try { return send(200, analytics.report(+url.searchParams.get("days") || 30, url.searchParams.get("dev") === "1")); }
+      catch (e) { console.error(e); return send(500, { error: "server_error" }); }
+    }
+    if (req.method === "POST" && url.pathname === "/v1/events") {
+      let raw = "";
+      for await (const chunk of req) { raw += chunk; if (raw.length > 65536) return send(413, { error: "too_large" }); }
+      let body;
+      try { body = JSON.parse(raw || "{}"); } catch { return send(400, { error: "bad_json" }); }
+      try { const out = analytics.ingest(body, ip); return Array.isArray(out) ? send(out[0], out[1]) : send(200, out); }
+      catch (e) { console.error(e); return send(500, { error: "server_error" }); }
+    }
+
     const route = routes[`${req.method} ${url.pathname}`];
     if (!route) return send(404, { error: "not_found" });
     if (url.pathname === "/v1/join") {
-      const ip = (trustProxy && String(req.headers["x-forwarded-for"] || "").split(",")[0].trim()) || req.socket.remoteAddress || "?";
       const recent = (joins.get(ip) || []).filter(t => now() - t < 3600 * 1000);
       if (recent.length >= joinLimit) return send(429, { error: "too_many" });
       recent.push(now()); joins.set(ip, recent);
@@ -165,7 +196,8 @@ function createApp({ db, now = () => Date.now(), offset = UTC_OFFSET, blocked = 
 
 if (require.main === module) {
   const app = createApp({ db: openDb(DB_PATH), blocked: loadBlocked(BLOCKED_PATH) });
-  http.createServer(app).listen(PORT, () => console.log(`Cargo Sort server on :${PORT}, database ${DB_PATH}`));
+  http.createServer(app).listen(PORT, () => console.log(`Cargo Sort server on :${PORT}, database ${DB_PATH}` +
+    (process.env.ADMIN_KEY ? ", analytics dashboard at /admin" : ", analytics dashboard off (set ADMIN_KEY)")));
 }
 
 module.exports = { createApp, openDb };
