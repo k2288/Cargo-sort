@@ -29,6 +29,20 @@ Most Iranian cloud hosts (for example Liara or ArvanCloud) can run this Dockerfi
 server behind HTTPS (the host usually gives you a domain with a certificate), set `TRUST_PROXY=1`
 when it runs behind their proxy, and keep one instance (SQLite is a single file).
 
+## Deploy from GitHub (automatic)
+
+`.github/workflows/deploy-server.yml` runs the tests, builds the image, copies it to your server over SSH
+and replaces the container (`server/deploy.sh`). It runs when files in `server/` change on `main`, or by hand
+(Actions > Deploy server > Run workflow). If the new version doesn't answer `/health`, the previous one is put back.
+
+1. On the server, make an SSH key for deploys and allow it: `ssh-keygen -t ed25519 -f deploy -N ""`, then add
+   `deploy.pub` to `~/.ssh/authorized_keys` of the user that runs docker.
+2. In GitHub, Settings > Secrets and variables > Actions, add `SERVER_HOST` (e.g. `nexo.ir`), `SERVER_USER`,
+   `SERVER_SSH_KEY` (the text of the private key `deploy`), optional `SERVER_SSH_PORT` and `ADMIN_KEY`.
+3. Check the settings at the top of the workflow: container name `cargo`, port `8070`, data volume `cargo-data`.
+   They must match the container you run now (`docker inspect <name>` shows its volume), or the server starts
+   with an empty database.
+
 ## Connect the game
 
 - Unity: set `RushOnline.ServerUrl` in `Assets/Scripts/Game/RushOnline.cs` to your address, e.g.
