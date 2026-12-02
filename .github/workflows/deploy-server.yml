@@ -1,8 +1,7 @@
 name: Deploy server
 
 # Builds the Rush Week / analytics server image, copies it to your server over SSH and replaces the
-# running container (server/deploy.sh). Runs by hand (Actions tab > Deploy server > Run workflow) and
-# when files in server/ change on main.
+# running container (server/deploy.sh). Runs only by hand: Actions tab > Deploy server > Run workflow.
 #
 # Repository secrets (Settings > Secrets and variables > Actions):
 #   SERVER_HOST      the server address, e.g. nexo.ir
@@ -13,9 +12,6 @@ name: Deploy server
 #                    (~/cargo-deploy/server.env, readable only by that user) on every deploy
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["server/**", ".github/workflows/deploy-server.yml"]
 
 concurrency:
   group: deploy-server

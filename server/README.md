@@ -32,7 +32,7 @@ when it runs behind their proxy, and keep one instance (SQLite is a single file)
 ## Deploy from GitHub (automatic)
 
 `.github/workflows/deploy-server.yml` runs the tests, builds the image, copies it to your server over SSH
-and replaces the container (`server/deploy.sh`). It runs when files in `server/` change on `main`, or by hand
+and replaces the container (`server/deploy.sh`). It runs only by hand
 (Actions > Deploy server > Run workflow). If the new version doesn't answer `/health`, the previous one is put back.
 
 1. On the server, make an SSH key for deploys and allow it: `ssh-keygen -t ed25519 -f deploy -N ""`, then add
