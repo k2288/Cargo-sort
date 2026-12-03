@@ -123,7 +123,8 @@ namespace CargoSort.Game
                 for (int b = 0; b < state.Bays.Length; b++)
                 {
                     var truck = state.Bays[b];
-                    if (truck == null || truck.Color != color || truck.Full) continue;
+                    // Accepts covers both halves of a two-color truck (and a half that is already full).
+                    if (truck == null || !truck.Accepts(color)) continue;
                     float d = SlotParam(i) - BayParam(b);
                     if (d < -0.1f || d >= 2.2f) continue; // just under the truck, or a little past it
                     slot = i;
