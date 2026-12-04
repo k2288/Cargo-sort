@@ -108,7 +108,7 @@ namespace CargoSort.Game
                 }
                 SectionTitle(Loc.T("bundles"));
                 BundleHero(Section(560), Economy.BoosterBundle, "booster_bundle", "booster_bundle_sub", new Color32(0x4A, 0x6C, 0xF0, 0xFF));
-                if (!Progress.AdsRemoved) BundleHero(Section(560), Economy.NoAds, "noads_pack", "noads_pack_sub", new Color32(0xD9, 0x48, 0x3E, 0xFF));
+                if (Economy.InterstitialsOn && !Progress.AdsRemoved) BundleHero(Section(560), Economy.NoAds, "noads_pack", "noads_pack_sub", new Color32(0xD9, 0x48, 0x3E, 0xFF));
             }
 
             SectionTitle(Loc.T("crates"));

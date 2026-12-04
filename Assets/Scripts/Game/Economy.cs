@@ -48,6 +48,12 @@ namespace CargoSort.Game
     /// <summary>Prices, packs and skins. Tune these from analytics.</summary>
     public static class Economy
     {
+        /// <summary>
+        /// Ads between levels. Off for now (Dec 2026) while the game is new: no interstitials are loaded or shown,
+        /// and the No Ads pack is not sold. Rewarded ads (watch for a reward) stay on. Set true to bring them back.
+        /// </summary>
+        public const bool InterstitialsOn = false;
+
         public static readonly Booster[] Boosters = { Booster.Undo, Booster.Slot, Booster.Crane, Booster.Magnet, Booster.Shuffle };
 
         /// <summary>Coin price of one use when the player has none left.</summary>

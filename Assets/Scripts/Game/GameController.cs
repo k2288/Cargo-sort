@@ -600,7 +600,7 @@ namespace CargoSort.Game
                 hud.ShowRate();
                 return;
             }
-            bool showAd = allowInterstitial && !Progress.AdsRemoved &&
+            bool showAd = Economy.InterstitialsOn && allowInterstitial && !Progress.AdsRemoved &&
                           next >= FirstInterstitialLevel && (next - FirstInterstitialLevel) % InterstitialEveryLevels == 0;
             if (!showAd)
             {

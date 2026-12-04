@@ -41,7 +41,7 @@ public sealed class TapsellAds : MonoBehaviour, IAdsService
 
     private void RequestInterstitial()
     {
-        if (requestingInterstitial || interstitialResponseId != null) return;
+        if (!Economy.InterstitialsOn || requestingInterstitial || interstitialResponseId != null) return;
         requestingInterstitial = true;
         TapsellPlus.RequestInterstitialAd(AdsConfig.TapsellInterstitialZoneId,
             ad => { requestingInterstitial = false; interstitialResponseId = ad.responseId; },

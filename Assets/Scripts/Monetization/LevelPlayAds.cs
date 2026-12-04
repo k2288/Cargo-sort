@@ -51,7 +51,7 @@ public sealed class LevelPlayAds : MonoBehaviour, IAdsService
     }
 
     private void LoadRewarded() => rewarded?.LoadAd();
-    private void LoadInterstitial() => interstitial?.LoadAd();
+    private void LoadInterstitial() { if (Economy.InterstitialsOn) interstitial?.LoadAd(); }
 
     public void ShowRewarded(string placement, Action<bool> onDone)
     {
