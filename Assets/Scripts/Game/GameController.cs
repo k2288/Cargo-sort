@@ -206,7 +206,8 @@ namespace CargoSort.Game
             if (session != null && session.State.Status == GameStatus.Playing)
                 Analytics.LevelQuit(level, session.State.TrucksShipped, session.State.TrucksTotal);
             level = n;
-            session = new GameSession(n > 0 ? LevelGenerator.Generate(n) : LevelGenerator.GenerateChallenge(Progress.Today));
+            session = new GameSession(n > 0 ? LevelCache.Get(n) : LevelCache.Get(0, Progress.Today));
+            if (n > 0) LevelCache.Prepare(n + 1); // built in the background while this level is played
             bonusSlots = 0;
             SetCrane(false);
             int streak = n > 0 ? Progress.WinStreak : 0;
