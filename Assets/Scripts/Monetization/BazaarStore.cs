@@ -79,6 +79,7 @@ public sealed class BazaarStore : IStoreBackend
             if (payment == null || !await Connect())
             {
                 Debug.LogWarning("[IAP] Bazaar buy stopped: " + (payment == null ? "payment not created (see start error)" : "not connected"));
+                Store.Fail(payment == null ? "no_payment" : "not_connected");
                 onDone?.Invoke(false);
                 return;
             }
@@ -89,6 +90,7 @@ public sealed class BazaarStore : IStoreBackend
             if (result.status != Status.Success)
             {
                 Debug.LogWarning($"[IAP] Bazaar purchase failed: {result.status} {result.message} {result.stackTrace}");
+                Store.Fail($"{result.status}: {result.message}");
                 onDone?.Invoke(false);
                 return;
             }
@@ -103,6 +105,7 @@ public sealed class BazaarStore : IStoreBackend
         catch (Exception e)
         {
             Debug.LogWarning("[IAP] Bazaar purchase failed: " + e);
+            Store.Fail("exception: " + e.GetType().Name + " " + e.Message);
             onDone?.Invoke(false);
         }
     }

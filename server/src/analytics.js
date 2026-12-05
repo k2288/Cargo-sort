@@ -156,6 +156,10 @@ function createAnalytics({ db, now, offset, adminKey = "", keepDays = 120 }) {
           SUM(json_extract(e.data, '$.ok') = 0) AS failed
         FROM events e JOIN devices d ON d.device = e.device WHERE e.day >= ? AND e.name = 'purchase' ${devFilter}
         GROUP BY product ORDER BY ok DESC`, from),
+      purchaseFailures: all(`SELECT json_extract(e.data, '$.product') AS product, COALESCE(json_extract(e.data, '$.reason'), '(older version)') AS reason,
+          COUNT(*) AS n
+        FROM events e JOIN devices d ON d.device = e.device WHERE e.day >= ? AND e.name = 'purchase' AND json_extract(e.data, '$.ok') = 0 ${devFilter}
+        GROUP BY product, reason ORDER BY n DESC LIMIT 30`, from),
       ads: byField("ad", "placement", "AND json_extract(e.data, '$.completed') = 1"),
       boosters: byField("booster", "type"),
       offers: byField("offer", "offer", "AND json_extract(e.data, '$.action') = 'shown'"),

@@ -106,8 +106,12 @@ namespace CargoSort.Game
         public static void Ad(string kind, string placement, bool completed) =>
             Send("ad", new Dictionary<string, object> { { "kind", kind }, { "placement", placement }, { "completed", completed }, { "level", LevelId(level) } });
 
-        public static void Purchase(string product, bool ok) =>
-            Send("purchase", new Dictionary<string, object> { { "product", product }, { "ok", ok }, { "level", LevelId(level) } });
+        public static void Purchase(string product, bool ok)
+        {
+            var fields = new Dictionary<string, object> { { "product", product }, { "ok", ok }, { "level", LevelId(level) } };
+            if (!ok) fields["reason"] = string.IsNullOrEmpty(Store.LastFailure) ? "unknown" : Store.LastFailure;
+            Send("purchase", fields);
+        }
 
         public static void Landmark(int city, int mark, bool cityDone) =>
             Send("tour_build", new Dictionary<string, object> { { "city", city }, { "landmark", mark }, { "city_done", cityDone } });

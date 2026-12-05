@@ -539,13 +539,16 @@ namespace CargoSort.Tests
         [Test]
         public void RatePromptTiming()
         {
-            Assert.IsFalse(RatePrompt.ShouldAsk(RatePrompt.FirstLevel - 1, 0, 0, false));
-            Assert.IsTrue(RatePrompt.ShouldAsk(RatePrompt.FirstLevel, 0, 0, false));
-            Assert.IsFalse(RatePrompt.ShouldAsk(0, 0, 0, false), "the daily challenge never asks");
-            Assert.IsFalse(RatePrompt.ShouldAsk(20, 1, 8, false), "too soon after Later");
-            Assert.IsTrue(RatePrompt.ShouldAsk(8 + RatePrompt.Gap, 1, 8, false));
-            Assert.IsFalse(RatePrompt.ShouldAsk(200, RatePrompt.MaxAsks, 100, false), "asked enough");
-            Assert.IsFalse(RatePrompt.ShouldAsk(200, 1, 8, true), "rated or said no thanks");
+            int first = RatePrompt.FirstLevel, streak = RatePrompt.MinStreak;
+            Assert.IsFalse(RatePrompt.ShouldAsk(first - 1, streak, 0, 0, false));
+            Assert.IsTrue(RatePrompt.ShouldAsk(first, streak, 0, 0, false));
+            Assert.IsFalse(RatePrompt.ShouldAsk(first, streak - 1, 0, 0, false), "only after a win streak");
+            Assert.IsTrue(RatePrompt.ShouldAsk(first + 3, streak, 0, 0, false), "later levels still ask once the streak comes");
+            Assert.IsFalse(RatePrompt.ShouldAsk(0, streak, 0, 0, false), "the daily challenge never asks");
+            Assert.IsFalse(RatePrompt.ShouldAsk(first + RatePrompt.Gap - 1, streak, 1, first, false), "too soon after Later");
+            Assert.IsTrue(RatePrompt.ShouldAsk(first + RatePrompt.Gap, streak, 1, first, false));
+            Assert.IsFalse(RatePrompt.ShouldAsk(200, streak, RatePrompt.MaxAsks, 100, false), "asked enough");
+            Assert.IsFalse(RatePrompt.ShouldAsk(200, streak, 1, 8, true), "rated or said no thanks");
         }
 }
 }

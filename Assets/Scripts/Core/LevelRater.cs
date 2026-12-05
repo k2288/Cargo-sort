@@ -34,8 +34,12 @@ namespace CargoSort.Core
             return wins / (double)runs;
         }
 
-        /// <summary>How often a casual player makes the sensible move when no truck can be loaded right away.</summary>
-        public const double Skill = 0.65;
+        /// <summary>
+        /// How often a casual player makes the sensible move when no truck can be loaded right away.
+        /// 0.4 matches real players (Dec 2026 analytics: e.g. level 9 won 30%, level 13 13%, level 38 1% of tries;
+        /// 0.65 had rated those levels 2-10x easier than players found them).
+        /// </summary>
+        public const double Skill = 0.4;
 
         private static int CasualMove(GameState s, Random rng, List<int> choices)
         {

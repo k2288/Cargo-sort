@@ -97,8 +97,22 @@ namespace CargoSort.Game
         public static bool IsConsumable(string productId) => productId != RemoveAdsProductId;
 
         /// <summary>Buys a pack. The caller gives the items when onDone(true) is called.</summary>
+        /// <summary>
+        /// Why the last purchase did not go through, set by the store backend before it reports false
+        /// (e.g. "not_connected", "Cancel: ...", "exception: ..."). Sent with the purchase analytics event.
+        /// </summary>
+        public static string LastFailure = "";
+
+        /// <summary>Records why a purchase failed (shortened to 80 characters).</summary>
+        public static void Fail(string reason)
+        {
+            reason = string.IsNullOrEmpty(reason) ? "unknown" : reason.Replace('\n', ' ').Trim();
+            LastFailure = reason.Length > 80 ? reason.Substring(0, 80) : reason;
+        }
+
         public static void Buy(Pack pack, Action<bool> onDone)
         {
+            LastFailure = "";
             var backend = MonetizationServices.StoreBackend;
             if (backend == null)
             {

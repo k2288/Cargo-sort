@@ -52,6 +52,7 @@ public sealed class UnityIapStore : IStoreBackend
     {
         if (!connected || pendingBuy != null)
         {
+            Store.Fail(!connected ? "not_connected" : "busy");
             onDone?.Invoke(false);
             return;
         }
@@ -82,6 +83,7 @@ public sealed class UnityIapStore : IStoreBackend
     private void OnPurchaseFailed(FailedOrder order)
     {
         Debug.LogWarning("[IAP] Purchase failed: " + order);
+        Store.Fail(order?.ToString());
         Finish(false);
     }
 

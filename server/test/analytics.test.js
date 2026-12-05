@@ -33,7 +33,7 @@ test("events are stored and the report counts players, returning players and lev
       { t, n: "ad", d: { placement: "revive", completed: true } },
     ])).body.accepted, 7);
     await s.send(B, [{ t, n: "session_start", d: { level: 2 } }, { t, n: "level_start", l: 2 }, { t, n: "level_fail", l: 2 },
-      { t, n: "level_start", l: 2 }, { t, n: "level_fail", l: 2 }, { t, n: "purchase", d: { product: "coins_1000", ok: false } }]);
+      { t, n: "level_start", l: 2 }, { t, n: "level_fail", l: 2 }, { t, n: "purchase", d: { product: "coins_1000", ok: false, reason: "Cancel: user closed" } }]);
     await s.send(C, [{ t, n: "session_start", d: { level: 1 } }, { t, n: "level_start", l: 1 }]);
     // Day 1: only A comes back.
     s.clock.t += DAY;
@@ -54,6 +54,7 @@ test("events are stored and the report counts players, returning players and lev
     assert.strictEqual(r.levels.find(l => l.level === 1).stopped, 1); // C
     assert.deepStrictEqual(r.purchases.find(p => p.product === "remove_ads"), { product: "remove_ads", ok: 1, failed: 0 });
     assert.strictEqual(r.purchases.find(p => p.product === "coins_1000").failed, 1);
+    assert.deepStrictEqual(r.purchaseFailures, [{ product: "coins_1000", reason: "Cancel: user closed", n: 1 }]);
     assert.strictEqual(r.ads[0].key, "revive");
     assert.strictEqual(r.daily.reduce((a, d) => a + d.installs, 0), 3);
   } finally { s.close(); }

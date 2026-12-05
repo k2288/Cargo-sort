@@ -60,8 +60,11 @@ namespace CargoSort.Core
         public const int HiddenFromLevel = 11;
         public const int FrozenFromLevel = 21;
 
-        /// <summary>Every 5th level is a hard level: one less dock slot, double coins.</summary>
-        public static bool IsHard(int level) => level >= 5 && level % 5 == 0;
+        /// <summary>
+        /// Every 5th level is a hard level: one less dock slot, double coins. Not the levels that introduce
+        /// something new (the first belt level and the first two-color trucks), so players learn it calmly.
+        /// </summary>
+        public static bool IsHard(int level) => level >= 5 && level % 5 == 0 && level != BeltFromLevel && level != TwoColorFromLevel;
 
         public static Difficulty ForLevel(int level)
         {
@@ -71,14 +74,15 @@ namespace CargoSort.Core
             if (level == 1) { d.Colors = 2; d.Trucks = 4; d.Columns = 3; d.Buffer = 5; return d; }
             if (level == 2) { d.Colors = 3; d.Trucks = 6; d.Columns = 4; d.Buffer = 5; return d; }
 
-            d.Colors = Math.Min(3 + (level - 1) / 3, MaxColors);
-            d.Trucks = Math.Min(d.Colors * 2 + (level - 1) / 2, 16);
+            // New colors come every 4 levels (all 8 from level 21; before: every 3, all 8 from level 16), so the game gets harder more slowly.
+            d.Colors = Math.Min(3 + (level - 1) / 4, MaxColors);
+            d.Trucks = Math.Min(d.Colors * 2 + (level - 1) / 3, 16);
             d.Columns = Math.Max(4, Math.Min(d.Colors, 7));
             d.Buffer = level < 15 ? 5 : 4;
 
             // Every 5th level is a "hard" level with one less dock slot.
-            if (level % 5 == 0) d.Buffer -= 1;
             d.Hard = IsHard(level);
+            if (d.Hard) d.Buffer -= 1;
 
             // A new twist every 10 levels.
             if (level >= HiddenFromLevel) d.HiddenPercent = Math.Min(20 + (level - HiddenFromLevel) / 2, 30);
@@ -152,8 +156,11 @@ namespace CargoSort.Core
 
         /// <summary>How many solvable layouts are compared before picking the one closest to the target difficulty.</summary>
         public const int Candidates = 12;
-        private const double TooHardMargin = 0.2;
-        private const int MaxEasing = 1;
+        // Up to level 60 the dock may get up to 3 extra slots until a layout is close to the target; above that
+        // (experienced players, many twists, slower to build) one slot as before.
+        private const int EasyUntilLevel = 60;
+        private static double TooHardMargin(int level) => level <= EasyUntilLevel ? 0.1 : 0.2;
+        private static int MaxEasing(int level) => level <= EasyUntilLevel ? 3 : 1;
 
         private static LevelData Generate(int level, Difficulty d, int seed)
         {
@@ -181,7 +188,7 @@ namespace CargoSort.Core
                     if (gap < bestGap) { bestGap = gap; best = last; bestRate = rate; }
                 }
                 bool tarpOk = d.Tarps == 0 || (best != null && TarpCount(best) > 0) || extraBuffer >= 2; // a tarp level should show its tarp
-                if (best != null && tarpOk && (bestRate >= target - TooHardMargin || extraBuffer >= MaxEasing)) break;
+                if (best != null && tarpOk && (bestRate >= target - TooHardMargin(level) || extraBuffer >= MaxEasing(level))) break;
             }
             return best ?? last;
         }
@@ -194,11 +201,12 @@ namespace CargoSort.Core
         {
             if (level <= 0) return 0.3;                      // daily challenge
             if (level <= 3) return 0.95;                     // first levels: everyone wins
-            double baseRate = level <= 30
-                ? 0.9 - (level - 3) * (0.5 / 27.0)          // 0.90 at level 3 -> 0.40 at level 30
-                : Math.Max(0.25, 0.4 - (level - 30) * 0.005);
-            double[] wave = { -0.15, 0.12, 0.04, 0.0, -0.05 }; // index = level % 5 (0 = HARD level)
-            return Math.Min(0.97, Math.Max(0.12, baseRate + wave[level % 5]));
+            // Real-player win rates (the rater is calibrated to real players): gentle, slow fall.
+            double baseRate = level <= 20 ? 0.92 - (level - 3) * (0.25 / 17.0)      // 0.92 at level 3 -> 0.67 at level 20
+                            : level <= 40 ? 0.67 - (level - 20) * (0.15 / 20.0)     // -> 0.52 at level 40
+                            : Math.Max(0.42, 0.52 - (level - 40) * 0.002);          // -> 0.42 from level 90
+            double[] wave = { -0.10, 0.06, 0.03, 0.0, -0.03 }; // index = level % 5 (0 = HARD level: a bit harder, not a wall)
+            return Math.Min(0.97, Math.Max(0.3, baseRate + wave[level % 5]));
         }
 
         public static LevelData Build(int level, Difficulty d, Random rng)

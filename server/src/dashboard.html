@@ -125,6 +125,8 @@ function render(d) {
   <div class="two">
     <section><h2>Purchases</h2><p class="hint">Started purchases that went through or failed.</p>
       ${table([["Product", r => esc(r.product ?? "?")], ["Paid", r => num(r.ok)], ["Failed", r => r.failed ? `<span class="bad">${num(r.failed)}</span>` : "0"]], d.purchases)}</section>
+    <section><h2>Why purchases failed</h2><p class="hint">"Cancel" means the player closed the payment page; anything else is a real problem.</p>
+      ${table([["Product", r => esc(r.product ?? "?")], ["Reason", r => esc(r.reason)], ["Count", r => num(r.n)]], d.purchaseFailures || [])}</section>
     ${simple("Ads watched", "Completed ads, by where they were shown.", d.ads, "Placement")}
     ${simple("Boosters used", "", d.boosters, "Booster")}
     ${simple("Offers shown", "", d.offers, "Offer")}

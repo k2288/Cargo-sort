@@ -592,7 +592,7 @@ namespace CargoSort.Game
                 return;
             }
             int next = level + 1;
-            if (RatePrompt.ShouldAsk(level, Progress.RateAsks, Progress.RateLastLevel, Progress.RateDone))
+            if (RatePrompt.ShouldAsk(level, Progress.WinStreak, Progress.RateAsks, Progress.RateLastLevel, Progress.RateDone))
             {
                 // Ask for a rating instead of showing an interstitial after this level.
                 Progress.RateAsks++;
