@@ -17,7 +17,9 @@ namespace CargoSort.Game
         private RectTransform pathRoot, pathMarker, pathHalo;
         private Candy playButton;
         private Text playSub, streakText, starterTime;
-        private Image homeBg, homeGround, homeSkyline, homeStrip;
+        private Image homeBg, homeGround, homeSkyline;
+        private RectTransform homeRays;
+        private const float HomeHorizon = 330f; // pixels above the screen centre (just under the top level of the road)
         private readonly System.Collections.Generic.List<KeyValuePair<int, RectTransform>> tabs = new System.Collections.Generic.List<KeyValuePair<int, RectTransform>>();
 
         private static Color Rgb(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 0xFF);
@@ -30,33 +32,28 @@ namespace CargoSort.Game
             homePanel = home.gameObject;
             homeBg = home.gameObject.AddComponent<Image>();      // the sky
 
-            // Sun and soft clouds
-            var halo = Img(home, Art.Circle, new Color(1, 1, 1, 0.2f), 0);
-            Anchor(halo.rectTransform, new Vector2(0.8f, 0.66f), Vector2.zero, new Vector2(340, 340));
-            var sun = Img(home, Art.Circle, new Color(1, 1, 1, 0.62f), 0);
-            Anchor(sun.rectTransform, new Vector2(0.8f, 0.66f), Vector2.zero, new Vector2(200, 200));
+            // Sun (turning rays, glow, disc) and soft clouds; the horizon is HomeHorizon pixels above the centre.
+            var center = new Vector2(0.5f, 0.5f);
+            var rays = Img(home, TourArt.Rays(), new Color(1, 1, 1, 0.13f), 0);
+            Anchor(rays.rectTransform, center, new Vector2(318, HomeHorizon + 246), new Vector2(2100, 2100));
+            homeRays = rays.rectTransform;
+            Anchor(Img(home, TourArt.Glow(), new Color32(0xFF, 0xF0, 0xA8, 0xE6), 0).rectTransform, center, new Vector2(318, HomeHorizon + 246), new Vector2(660, 660));
+            Anchor(Img(home, Art.Circle, new Color32(0xFF, 0xF6, 0xC8, 0xFF), 0).rectTransform, center, new Vector2(318, HomeHorizon + 246), new Vector2(204, 204));
             Cloud(home, new Vector2(0.18f, 0.74f), 1.4f);
-            Cloud(home, new Vector2(0.86f, 0.55f), 0.9f);
-            Cloud(home, new Vector2(0.1f, 0.5f), 0.8f);
+            Cloud(home, new Vector2(0.86f, 0.6f), 0.9f);
+            Cloud(home, new Vector2(0.1f, 0.62f), 0.8f);
 
-            // The city: landmarks on the horizon, then the ground in front of them
-            homeSkyline = Img(home, null, Color.white, 0);
-            homeSkyline.preserveAspect = true;
-            homeSkyline.rectTransform.anchorMin = new Vector2(0, 0.32f);
-            homeSkyline.rectTransform.anchorMax = new Vector2(1, 0.32f);
-            homeSkyline.rectTransform.pivot = new Vector2(0.5f, 0);
-            homeSkyline.rectTransform.offsetMin = Vector2.zero;
-            homeSkyline.rectTransform.sizeDelta = new Vector2(0, 948);
-            homeGround = Img(home, Art.Gradient(Color.gray, Color.black), Color.white, 0);
+            // The ground (green, from the bottom up to just under the horizon), then the hills with the city's landmarks
+            homeGround = Img(home, Art.Gradient(TourArt.GrassTop, TourArt.GrassLow), Color.white, 0);
             homeGround.rectTransform.anchorMin = Vector2.zero;
-            homeGround.rectTransform.anchorMax = new Vector2(1, 0.32f);
-            homeGround.rectTransform.offsetMin = homeGround.rectTransform.offsetMax = Vector2.zero;
-            homeStrip = Img(home, Art.Rounded, new Color(1, 1, 1, 0.35f), 0);
-            homeStrip.rectTransform.anchorMin = new Vector2(0, 0.32f);
-            homeStrip.rectTransform.anchorMax = new Vector2(1, 0.32f);
-            homeStrip.rectTransform.pivot = new Vector2(0.5f, 1);
-            homeStrip.rectTransform.sizeDelta = new Vector2(0, 14);
-            homeStrip.rectTransform.anchoredPosition = Vector2.zero;
+            homeGround.rectTransform.anchorMax = new Vector2(1, 0.5f);
+            homeGround.rectTransform.offsetMin = Vector2.zero;
+            homeGround.rectTransform.offsetMax = new Vector2(0, HomeHorizon - 60);
+            homeSkyline = Img(home, null, Color.white, 0);
+            homeSkyline.rectTransform.anchorMin = homeSkyline.rectTransform.anchorMax = center;
+            homeSkyline.rectTransform.pivot = new Vector2((0f - TourArt.LandLeft) / TourArt.LandWidth, (TourArt.LandHeight - TourArt.LandHorizon) / TourArt.LandHeight);
+            homeSkyline.rectTransform.anchoredPosition = new Vector2(-540, HomeHorizon);
+            homeSkyline.rectTransform.sizeDelta = new Vector2(TourArt.LandWidth * 3, TourArt.LandHeight * 3);
 
             pathRoot = MakeRect("Path", home);
             Anchor(pathRoot, new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(1000, 1000));
@@ -172,11 +169,9 @@ namespace CargoSort.Game
             bool finished = WorldTour.Finished(tour);
             int shown = finished ? WorldTour.Cities.Length - 1 : tour, mask = finished ? WorldTour.AllBuilt : Progress.TourBuilt;
             var city = WorldTour.Cities[shown];
-            Color high = Rgb(city.SkyHigh), low = Rgb(city.SkyLow);
-            homeBg.sprite = Art.Gradient(high, low);
+            homeBg.sprite = TourArt.Sky3(shown);
             homeBg.color = Color.white;
-            homeGround.sprite = Art.Gradient(Art.Darken(low, 0.5f), Art.Darken(low, 0.72f));
-            homeSkyline.sprite = TourArt.Backdrop(shown, mask);
+            homeSkyline.sprite = TourArt.Land(shown, mask, 1.45f);
 
             playButton.Label.text = Loc.T("level", level);
             playButton.Label.rectTransform.offsetMin = new Vector2(0, hard ? 36 : 0);
@@ -194,7 +189,7 @@ namespace CargoSort.Game
             DrawPath(level);
         }
 
-        /// <summary>One finished level behind, the current one, then the next ones going up, on a winding sand road.</summary>
+        /// <summary>One finished level behind, the current one, then the next ones going up, on a winding asphalt road through green land.</summary>
         private void DrawPath(int current)
         {
             for (int i = pathRoot.childCount - 1; i >= 0; i--) Destroy(pathRoot.GetChild(i).gameObject);
@@ -206,8 +201,9 @@ namespace CargoSort.Game
             for (int i = 0; i < count; i++)
                 pos[i] = new Vector2(xs[i], -height / 2 + 90 + i * (height - 200) / (count - 1));
 
-            // The road: sample the curve once, then draw edge, sand and dashes in three passes so the edge never cuts into the sand.
+            // The road: sample the curve once, then draw edge, asphalt and lane marks in three passes so the edge never cuts into the asphalt.
             var samples = new System.Collections.Generic.List<Vector2>();
+            for (int k = 0; k < 10; k++) samples.Add(pos[0] + new Vector2(0, -200 + k * 20)); // the road comes in from below
             for (int i = 1; i < count; i++)
             {
                 Vector2 a = pos[i - 1], b = pos[i];
@@ -218,9 +214,15 @@ namespace CargoSort.Game
                     samples.Add(u * u * u * a + 3 * u * u * t * new Vector2(a.x, my) + 3 * u * t * t * new Vector2(b.x, my) + t * t * t * b);
                 }
             }
-            foreach (var p in samples) PathDot(p, 96, new Color32(0x9B, 0x5B, 0x2E, 0xFF));
-            foreach (var p in samples) PathDot(p, 78, new Color32(0xFF, 0xE3, 0xA6, 0xFF));
-            for (int i = 0; i < samples.Count; i += 4) PathDot(samples[i], 12, new Color(1, 1, 1, 0.75f));
+            // Trees and crate stacks beside the road (preview units, see sagaMap in the web preview)
+            foreach (var tr in HomeTrees) SceneTree(pathRoot, new Vector2(0.5f, 0.5f), HomeUnit(tr.x, tr.y), tr.z);
+            CrateAt(262, 392, 18, TruckRed); CrateAt(281, 392, 18, TruckBlue); CrateAt(271, 374, 18, CabYellow);
+            CrateAt(36, 352, 16, new Color32(0x5F, 0xCF, 0x55, 0xFF)); CrateAt(53, 352, 16, new Color32(0xA4, 0x6C, 0xF5, 0xFF));
+
+            // An asphalt road with yellow lane marks
+            foreach (var p in samples) PathDot(p, 110, new Color32(0x2B, 0x29, 0x45, 0xFF));
+            foreach (var p in samples) PathDot(p, 86, new Color32(0x56, 0x53, 0x7A, 0xFF));
+            for (int i = 0; i < samples.Count; i++) if (i % 4 < 2) PathDot(samples[i], 11, new Color32(0xFF, 0xD8, 0x4A, 0xFF));
 
             pathMarker = null;
             pathHalo = null;
@@ -267,6 +269,33 @@ namespace CargoSort.Game
                     pathMarker = arrow.rectTransform;
                 }
             }
+
+            // The player's truck waits beside the current level.
+            int ni = Mathf.Clamp(current - first, 0, count - 1);
+            var at = pos[ni];
+            bool left = at.x > 0;
+            Placed(pathRoot, TourArt.Truck(TruckBlue, CabYellow, new[] { TruckBlue, TruckBlue, TruckBlue }), new Vector2(0.5f, 0.5f),
+                new Vector2(at.x + (left ? -92f : 34f) * 3f, at.y - 22f * 3.08f), new Vector2(440, 285) * 0.45f);
+        }
+
+        private static readonly Vector3[] HomeTrees =
+        {
+            new Vector3(34, 300, 1), new Vector3(330, 268, 0.8f), new Vector3(312, 452, 1.2f), new Vector3(44, 412, 1.15f), new Vector3(296, 330, 0.9f),
+            new Vector3(70, 250, 0.7f), new Vector3(250, 250, 0.65f), new Vector3(26, 520, 1.3f), new Vector3(338, 540, 1.3f),
+        };
+
+        /// <summary>Preview map units (360 x 640) to the road's coordinates (the levels are 52 units = 160 px apart).</summary>
+        private static Vector2 HomeUnit(float x, float y) => new Vector2((x - 180f) * 3f, -410f + (468f - y) * 3.08f);
+
+        /// <summary>A small crate of size s (preview units) with its top-left corner at (x, y).</summary>
+        private void CrateAt(float x, float y, float s, Color color)
+        {
+            var img = Img(pathRoot, TourArt.Crate(color), Color.white, 0);
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(2f / 24f, 1f - 2f / 26f);
+            rt.anchoredPosition = HomeUnit(x, y);
+            rt.sizeDelta = new Vector2(24, 26) * (s / 20f) * 3f;
         }
 
         private void PathDot(Vector2 p, float size, Color color)
@@ -283,6 +312,7 @@ namespace CargoSort.Game
         {
             if (homePanel == null || !homePanel.activeSelf) return;
             playButton.Root.localScale = Vector3.one * (1f + 0.035f * Mathf.Sin(Time.unscaledTime * 3.9f));
+            if (homeRays != null) homeRays.localRotation = Quaternion.Euler(0, 0, -Time.unscaledTime * 4.5f);
             float wave = Mathf.Sin(Time.unscaledTime * 3.6f);
             if (pathHalo != null) pathHalo.localScale = Vector3.one * (1f + 0.08f * wave);
             if (pathMarker != null) pathMarker.anchoredPosition += new Vector2(0, (wave - markerWave) * 12f);

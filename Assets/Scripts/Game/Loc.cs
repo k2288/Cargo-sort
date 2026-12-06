@@ -142,6 +142,7 @@ namespace CargoSort.Game
             { "rate_never", ("No thanks", "نه، ممنون") },
             { "play_hard", ("HARD LEVEL", "مرحله سخت") },
             { "tap_start", ("Tap to start", "برای شروع بزنید") },
+            { "splash_sub", ("Sort the cargo puzzle", "پازل مرتب‌سازی بار") },
             { "chest", ("Free gift", "هدیه رایگان") },
             { "chest_sub", ("Open one gift every day", "هر روز یک هدیه باز کن") },
             { "chest_tomorrow", ("Tomorrow", "فردا") },

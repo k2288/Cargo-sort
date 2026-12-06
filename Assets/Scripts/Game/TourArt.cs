@@ -48,28 +48,148 @@ namespace CargoSort.Game
             });
         }
 
+        // ---- Scenic splash and home (Dec 2026): same look as sceneSVG / truckSVG / treeSVG in the web preview ----
+
+        private static readonly Color Ink = new Color32(0x2B, 0x11, 0x70, 0xFF);
+        public const float LandHorizon = 170f, LandHeight = 200f, LandLeft = -60f, LandWidth = 480f;
+
+        public static Color Mix(Color a, Color b, float k) => Color.Lerp(a, b, k);
+        public static Color SkyTop(int city) => Mix(Hex(0x4B5FE0), Hex(WorldTour.Cities[city].SkyHigh), 0.38f);
+
+        /// <summary>A three-stop vertical gradient (top, middle at 55%, bottom) for the scenic sky.</summary>
+        public static Sprite Sky3(int city)
+        {
+            string key = "sky3_" + city;
+            if (cache.TryGetValue(key, out var cached) && cached != null) return cached;
+            var c = WorldTour.Cities[city];
+            Color top = SkyTop(city), mid = Hex(c.SkyHigh), low = Hex(c.SkyLow);
+            const int h = 128;
+            var tex = new Texture2D(1, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int y = 0; y < h; y++)
+            {
+                float t = 1f - y / (h - 1f); // 0 = top
+                tex.SetPixel(0, y, t < 0.55f ? Color.Lerp(top, mid, t / 0.55f) : Color.Lerp(mid, low, (t - 0.55f) / 0.45f));
+            }
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, 1, h), new Vector2(0.5f, 0.5f), 100f);
+            cache[key] = sprite;
+            return sprite;
+        }
+
         /// <summary>
-        /// The city's four landmarks standing on a line at the bottom, on a see-through background, for the home
-        /// screen. 360 x 316 units (the preview's home scene from y = 120 to the horizon at y = 436).
+        /// The land on the horizon: a far hill in the city's colours, the four landmarks (built ones in colour), a
+        /// nearer hill and the green hill in front. 480 x 200 units (x from -60 to 420, the horizon 30 units above
+        /// the bottom), on a see-through background.
         /// </summary>
-        public static Sprite Backdrop(int city, int mask)
+        public static Sprite Land(int city, int mask, float markScale, int pxPerUnit = 3)
         {
-            return Get($"back{city}_{mask}", 0, 120, 360, 316, 720, 632, city, c =>
+            return Get($"land{city}_{mask}_{markScale}_{pxPerUnit}", LandLeft, 0, LandWidth, LandHeight, (int)(LandWidth * pxPerUnit), (int)(LandHeight * pxPerUnit), city, c =>
             {
-                for (int i = 0; i < WorldTour.MarksPerCity; i++) c.Landmark(WorldTour.Cities[city].Marks[i], 52 + i * 85, 436, 1.75f, WorldTour.IsBuilt(mask, i));
+                var cityData = WorldTour.Cities[city];
+                Color high = Hex(cityData.SkyHigh), far = Mix(high, Hex(0x6A3CC8), 0.55f), near = Mix(high, Hex(0x4A2A9C), 0.7f);
+                const float HZ = LandHorizon;
+                c.Below(x => Hill(x, HZ - 20, 34, 1.6f, 1.2f), LandHeight, new Color(far.r, far.g, far.b, 0.55f));
+                for (int i = 0; i < WorldTour.MarksPerCity; i++)
+                    c.Landmark(cityData.Marks[i], 360 * (0.14f + i * 0.24f), HZ + 2, markScale, WorldTour.IsBuilt(mask, i));
+                c.Below(x => Hill(x, HZ + 6, 14, 2.3f, 4f), LandHeight, new Color(near.r, near.g, near.b, 0.45f));
+                c.Below(x => Hill(x, HZ + 14, 10, 1.4f, 0.3f), LandHeight, GrassTop);
+                c.Below(x => Hill(x, HZ + 14, 10, 1.4f, 0.3f), HZ + 30, new Color(1, 1, 1, 0.18f));
             }, false);
         }
 
-        /// <summary>The splash screen's landmarks: bigger than on the home screen (scale 2.1, horizon at y = 470, 360 x 230 units).</summary>
-        public static Sprite SplashBackdrop(int city, int mask)
+        public static readonly Color GrassTop = new Color32(0x8F, 0xE0, 0x5F, 0xFF), GrassMid = new Color32(0x5C, 0xC2, 0x4E, 0xFF), GrassLow = new Color32(0x3F, 0x9A, 0x45, 0xFF);
+
+        private static float Hill(float x, float y, float amp, float waves, float phase) =>
+            y - amp * (0.5f + 0.5f * Mathf.Sin(phase + x / 360f * waves * Mathf.PI * 2f));
+
+        /// <summary>16 soft sun rays around the centre of a 700 x 700 square (white; tint and fade with the Image colour).</summary>
+        public static Sprite Rays()
         {
-            return Get($"splash{city}_{mask}", 0, 240, 360, 230, 720, 460, city, c =>
+            return Get("rays", -350, -350, 700, 700, 512, 512, 0, c =>
             {
-                for (int i = 0; i < WorldTour.MarksPerCity; i++) c.Landmark(WorldTour.Cities[city].Marks[i], 48 + i * 88, 470, 2.1f, WorldTour.IsBuilt(mask, i));
+                for (int i = 0; i < 16; i++)
+                {
+                    float a = i * Mathf.PI / 8f, b = a + 0.11f, R = 500f;
+                    c.Triangle(0, 0, R * Mathf.Cos(a), R * Mathf.Sin(a), R * Mathf.Cos(b), R * Mathf.Sin(b), Color.white);
+                }
             }, false);
         }
 
-        private static Sprite Get(string key, float vx, float vy, float vw, float vh, int w, int h, int city, System.Action<Canvas> draw, bool sky = true)
+        /// <summary>A round glow, white in the middle fading to nothing at the edge.</summary>
+        public static Sprite Glow()
+        {
+            const string key = "glow";
+            if (cache.TryGetValue(key, out var cached) && cached != null) return cached;
+            const int n = 128;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + 0.5f) / n * 2 - 1, dy = (y + 0.5f) / n * 2 - 1, d = Mathf.Sqrt(dx * dx + dy * dy);
+                    px[y * n + x] = new Color(1, 1, 1, Mathf.Pow(Mathf.Clamp01(1 - d), 1.6f));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+            cache[key] = sprite;
+            return sprite;
+        }
+
+        /// <summary>A round tree with its shadow; the sprite's pivot is where the trunk meets the ground.</summary>
+        public static Sprite Tree()
+        {
+            return Get("tree", -16, -40, 32, 47, 128, 188, 0, c =>
+            {
+                c.Ellipse(0, 2, 13, 4, new Color(20 / 255f, 40 / 255f, 20 / 255f, 0.25f));
+                c.RoundRect(-2.5f, -14, 5, 16, 2, new Color32(0x8A, 0x5A, 0x2B, 0xFF));
+                c.Circle(0, -24, 14, new Color32(0x3A, 0x9E, 0x3F, 0xFF));
+                c.Circle(-4, -27, 11, new Color32(0x5F, 0xCF, 0x55, 0xFF));
+                c.Circle(-7, -31, 3.5f, new Color(1, 1, 1, 0.35f));
+            }, false, new Vector2(0.5f, 7f / 47f));
+        }
+
+        /// <summary>A small crate (20 units) with outline and planks.</summary>
+        public static Sprite Crate(Color color)
+        {
+            string key = "crate" + ColorUtility.ToHtmlStringRGB(color);
+            return Get(key, -2, -2, 24, 26, 96, 104, 0, c => c.Crate(0, 0, 20, color), false);
+        }
+
+        /// <summary>
+        /// A side-view truck facing right with crates on its bed (440 x 285 units: x from -20 to 420, y from -265 to 20).
+        /// The sprite's pivot is the road under the rear of the bed (unit 0, 0).
+        /// </summary>
+        public static Sprite Truck(Color bed, Color cab, Color[] crates, int pxPerUnit2 = 1)
+        {
+            string key = $"truck{ColorUtility.ToHtmlStringRGB(bed)}{ColorUtility.ToHtmlStringRGB(cab)}{crates.Length}{(crates.Length > 0 ? ColorUtility.ToHtmlStringRGB(crates[0]) : "")}_{pxPerUnit2}";
+            return Get(key, -20, -265, 440, 285, 440 * pxPerUnit2, 285 * pxPerUnit2, 0, c =>
+            {
+                c.Ellipse(200, 2, 210, 14, new Color(20 / 255f, 10 / 255f, 60 / 255f, 0.25f));
+                for (int i = 0; i < crates.Length; i++) c.Crate(14 + i * 80, -232, 72, crates[i]);
+                c.RoundRect(-10.5f, -98.5f, 413, 43, 18.5f, Ink);
+                c.RoundRect(-1.5f, -89.5f, 395, 25, 9.5f, new Color32(0x4B, 0x3F, 0x6B, 0xFF));
+                c.Polygon(new[] { new Vector2(257, -89), new Vector2(257, -232), new Vector2(266, -250), new Vector2(282, -255), new Vector2(330, -255),
+                    new Vector2(355, -246), new Vector2(367, -233), new Vector2(397, -172), new Vector2(405, -146), new Vector2(405, -89) }, Ink);
+                c.Polygon(new[] { new Vector2(267, -99), new Vector2(267, -228), new Vector2(275, -243), new Vector2(282, -245), new Vector2(330, -245),
+                    new Vector2(350, -238), new Vector2(358, -227), new Vector2(387, -168), new Vector2(395, -144), new Vector2(395, -99) }, cab);
+                c.Polygon(new[] { new Vector2(286, -232), new Vector2(333, -232), new Vector2(350, -221), new Vector2(376, -172), new Vector2(286, -172) }, Ink);
+                c.Polygon(new[] { new Vector2(294, -224), new Vector2(331, -224), new Vector2(344, -215), new Vector2(364, -180), new Vector2(294, -180) }, new Color32(0xBF, 0xE9, 0xFF, 0xFF));
+                c.Triangle(298, -221, 314, -221, 300, -192, new Color(1, 1, 1, 0.8f));
+                c.RoundRect(-5, -195, 262, 114, 21, Ink);
+                c.RoundRect(5, -185, 242, 94, 11, bed);
+                c.RoundRect(16, -176, 220, 16, 8, new Color(1, 1, 1, 0.35f));
+                foreach (float wx in new[] { 70f, 330f })
+                {
+                    c.Circle(wx, -40, 44.5f, Ink);
+                    c.Circle(wx, -40, 35.5f, new Color32(0x3A, 0x35, 0x50, 0xFF));
+                    c.Circle(wx, -40, 21, Ink);
+                    c.Circle(wx, -40, 15, new Color32(0xD9, 0xD6, 0xE6, 0xFF));
+                }
+            }, false, new Vector2(20f / 440f, 20f / 285f));
+        }
+
+        private static Sprite Get(string key, float vx, float vy, float vw, float vh, int w, int h, int city, System.Action<Canvas> draw, bool sky = true, Vector2? pivot = null)
         {
             if (cache.TryGetValue(key, out var sprite) && sprite != null) return sprite;
             var canvas = new Canvas(vx, vy, vw, vh, w, h);
@@ -79,7 +199,7 @@ namespace CargoSort.Game
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             tex.SetPixels32(canvas.Pixels());
             tex.Apply();
-            sprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+            sprite = Sprite.Create(tex, new Rect(0, 0, w, h), pivot ?? new Vector2(0.5f, 0.5f), 100f);
             cache[key] = sprite;
             return sprite;
         }
@@ -156,24 +276,107 @@ namespace CargoSort.Game
                 }
             }
 
+
+            public void Ellipse(float cx, float cy, float rx, float ry, Color col) =>
+                Fill(cx - rx, cy - ry, cx + rx, cy + ry, col, (sx, sy) => (sx - cx) * (sx - cx) / (rx * rx) + (sy - cy) * (sy - cy) / (ry * ry) <= 1f);
+
+            public void RoundRect(float x, float y, float rw, float rh, float r, Color col)
+            {
+                r = Mathf.Min(r, Mathf.Min(rw, rh) / 2f);
+                Fill(x, y, x + rw, y + rh, col, (sx, sy) =>
+                {
+                    if (sx < x || sx > x + rw || sy < y || sy > y + rh) return false;
+                    float dx = Mathf.Max(x + r - sx, 0, sx - (x + rw - r)), dy = Mathf.Max(y + r - sy, 0, sy - (y + rh - r));
+                    return dx * dx + dy * dy <= r * r;
+                });
+            }
+
+            /// <summary>A filled polygon (even-odd rule).</summary>
+            public void Polygon(Vector2[] pts, Color col)
+            {
+                float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+                foreach (var p in pts) { minX = Mathf.Min(minX, p.x); minY = Mathf.Min(minY, p.y); maxX = Mathf.Max(maxX, p.x); maxY = Mathf.Max(maxY, p.y); }
+                Fill(minX, minY, maxX, maxY, col, (sx, sy) =>
+                {
+                    bool inside = false;
+                    for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++)
+                        if ((pts[i].y > sy) != (pts[j].y > sy) && sx < (pts[j].x - pts[i].x) * (sy - pts[i].y) / (pts[j].y - pts[i].y) + pts[i].x) inside = !inside;
+                    return inside;
+                });
+            }
+
+            /// <summary>A crate of size s with its top-left at (x, y): shadow, dark outline, colour and two light planks.</summary>
+            public void Crate(float x, float y, float s, Color col)
+            {
+                float st = s * 0.08f, r = s * 0.16f;
+                RoundRect(x, y + s * 0.08f, s, s, r, new Color(Ink.r, Ink.g, Ink.b, 0.35f));
+                RoundRect(x - st / 2, y - st / 2, s + st, s + st, r + st / 2, Ink);
+                RoundRect(x + st / 2, y + st / 2, s - st, s - st, Mathf.Max(0, r - st / 2), col);
+                RoundRect(x + s * 0.14f, y + s * 0.3f, s * 0.72f, s * 0.12f, s * 0.05f, new Color(1, 1, 1, 0.3f));
+                RoundRect(x + s * 0.14f, y + s * 0.58f, s * 0.72f, s * 0.12f, s * 0.05f, new Color(1, 1, 1, 0.3f));
+            }
+
+            /// <summary>Fills everything under a curve top(x) down to y = bottom (fast: one column at a time, soft top edge).</summary>
+            public void Below(System.Func<float, float> top, float bottom, Color col)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float ux = vx + (x + 0.5f) / w * vw;
+                    float py = (top(ux) - vy) / vh * h, pb = (bottom - vy) / vh * h;
+                    int y0 = Mathf.Max(0, Mathf.FloorToInt(py)), y1 = Mathf.Min(h - 1, Mathf.CeilToInt(pb) - 1);
+                    for (int y = y0; y <= y1; y++)
+                    {
+                        float cover = Mathf.Clamp01(y + 1 - py) * Mathf.Clamp01(pb - y);
+                        if (cover <= 0) continue;
+                        Blend(ref px[y * w + x], col, col.a * cover);
+                    }
+                }
+            }
+
+            private static void Blend(ref Color d, Color col, float a)
+            {
+                float na = d.a + (1f - d.a) * a;
+                d = na <= 0f ? d : new Color((d.r * d.a * (1f - a) + col.r * a) / na, (d.g * d.a * (1f - a) + col.g * a) / na, (d.b * d.a * (1f - a) + col.b * a) / na, na);
+            }
+
             private void Fill(float minX, float minY, float maxX, float maxY, Color col, System.Func<float, float, bool> inside)
             {
                 int x0 = Mathf.Max(0, Mathf.FloorToInt((minX - vx) / vw * w) - 1), x1 = Mathf.Min(w - 1, Mathf.CeilToInt((maxX - vx) / vw * w) + 1);
                 int y0 = Mathf.Max(0, Mathf.FloorToInt((minY - vy) / vh * h) - 1), y1 = Mathf.Min(h - 1, Mathf.CeilToInt((maxY - vy) / vh * h) + 1);
+                // Pixel corners are shared with the neighbours, so test each corner once (one row at a time). When all four
+                // corners and the centre agree, the pixel is fully in or out; only edge pixels take 3 x 3 samples.
+                int cols = x1 - x0 + 2;
+                var above = new bool[cols];
+                var below = new bool[cols];
+                for (int i = 0; i < cols; i++) above[i] = inside(vx + (float)(x0 + i) / w * vw, vy + (float)y0 / h * vh);
                 for (int y = y0; y <= y1; y++)
+                {
+                    float uy = vy + (float)(y + 1) / h * vh;
+                    for (int i = 0; i < cols; i++) below[i] = inside(vx + (float)(x0 + i) / w * vw, uy);
                     for (int x = x0; x <= x1; x++)
                     {
-                        int hits = 0;
-                        for (int j = 0; j < 3; j++)
-                            for (int i = 0; i < 3; i++)
-                                if (inside(vx + (x + (i + 0.5f) / 3f) / w * vw, vy + (y + (j + 0.5f) / 3f) / h * vh)) hits++;
+                        int k = x - x0;
+                        bool a = above[k];
+                        int hits;
+                        if (a == above[k + 1] && a == below[k] && a == below[k + 1] &&
+                            a == inside(vx + (x + 0.5f) / w * vw, vy + (y + 0.5f) / h * vh))
+                            hits = a ? 9 : 0;
+                        else
+                        {
+                            hits = 0;
+                            for (int j = 0; j < 3; j++)
+                                for (int i = 0; i < 3; i++)
+                                    if (inside(vx + (x + (i + 0.5f) / 3f) / w * vw, vy + (y + (j + 0.5f) / 3f) / h * vh)) hits++;
+                        }
                         if (hits == 0) continue;
-                        float a = col.a * hits / 9f;
+                        float alpha = col.a * hits / 9f;
                         ref var d = ref px[y * w + x];
                         // Normal alpha blending, so shapes can be drawn on a see-through background too.
-                        float na = d.a + (1f - d.a) * a;
-                        d = na <= 0f ? d : new Color((d.r * d.a * (1f - a) + col.r * a) / na, (d.g * d.a * (1f - a) + col.g * a) / na, (d.b * d.a * (1f - a) + col.b * a) / na, na);
+                        float na = d.a + (1f - d.a) * alpha;
+                        d = na <= 0f ? d : new Color((d.r * d.a * (1f - alpha) + col.r * alpha) / na, (d.g * d.a * (1f - alpha) + col.g * alpha) / na, (d.b * d.a * (1f - alpha) + col.b * alpha) / na, na);
                     }
+                    var swap = above; above = below; below = swap;
+                }
             }
 
             /// <summary>Unity textures start at the bottom row.</summary>
