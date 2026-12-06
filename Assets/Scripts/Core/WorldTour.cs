@@ -257,7 +257,7 @@ namespace CargoSort.Core
         public static int Cost(int city, int mark) => 3 + mark + city;              // stars
         public static int MarkCoins(int city, int mark) => 40 + 20 * mark + 10 * city;
         public static int CityCoins(int city) => 200 + 50 * city;                   // plus 1 Crane, 1 Magnet, 1 Shuffle
-        public static int StarsForWin(int level) => level <= 0 ? 0 : LevelGenerator.IsHard(level) ? 2 : 1;
+        public static int StarsForWin(int level) => level <= 0 ? 0 : LevelGenerator.IsBoss(level) ? 3 : LevelGenerator.IsHard(level) ? 2 : 1;
         public static bool IsBuilt(int mask, int mark) => ((mask >> mark) & 1) == 1;
         public static int BuiltCount(int mask) { int n = 0; for (int i = 0; i < MarksPerCity; i++) if (IsBuilt(mask, i)) n++; return n; }
         public static bool Finished(int city) => city >= Cities.Length;

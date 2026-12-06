@@ -97,6 +97,8 @@ namespace CargoSort.Core
         public int TrucksShipped;
         public GameStatus Status;
         public bool Belt;
+        /// <summary>Bonus levels: when no crate can move, the level ends as a win with what was shipped.</summary>
+        public bool NoLose;
 
         /// <summary>Belt levels: picks the free spot a crate from this column drops onto (the view knows where the spots are).</summary>
         public System.Func<int, int> BeltSpotPicker;
@@ -139,6 +141,7 @@ namespace CargoSort.Core
             TruckCapacities = data.TruckCapacities != null && data.TruckCapacities.Count == TruckQueue.Count ? new List<int>(data.TruckCapacities) : null;
             TruckSecondColors = data.TruckSecondColors != null && data.TruckSecondColors.Count == TruckQueue.Count ? new List<int>(data.TruckSecondColors) : null;
             Belt = data.Belt;
+            NoLose = data.NoLose;
             var ignored = new List<GameEvent>();
             for (int b = 0; b < Bays.Length; b++) ArriveNext(b, ignored);
             Status = GameStatus.Playing;
@@ -583,7 +586,7 @@ namespace CargoSort.Core
                 foreach (int color in Buffer)
                     if (color != Empty && IsWanted(color)) return;
 
-            Status = GameStatus.Lost;
+            Status = NoLose ? GameStatus.Won : GameStatus.Lost;
         }
 
         public GameState Clone()
@@ -611,6 +614,7 @@ namespace CargoSort.Core
                 TrucksShipped = TrucksShipped,
                 Status = Status,
                 Belt = Belt,
+                NoLose = NoLose,
                 BeltSpotPicker = BeltSpotPicker,
             };
             foreach (var c in Columns) s.Columns.Add(new List<int>(c));

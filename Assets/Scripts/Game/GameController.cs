@@ -152,7 +152,7 @@ namespace CargoSort.Game
             SetCrane(false);
             hud.ShowHome(true);
             int next = Progress.Level;
-            hud.SetHome(next, LevelGenerator.IsHard(next), Progress.WinStreak, Progress.ChallengeDay != Progress.Today, Economy.ChestReady);
+            hud.SetHome(next, LevelGenerator.KindOf(next), Progress.WinStreak, Progress.ChallengeDay != Progress.Today, Economy.ChestReady);
             hud.SetCoins(Progress.Coins);
             if (Progress.Stars > 0 && !Progress.TourSeen)
             {
@@ -219,7 +219,8 @@ namespace CargoSort.Game
 
             hud.ShowWin(false);
             hud.ShowLose(false);
-            hud.SetLevel(n, IsHard);
+            hud.SetLevel(n, Kind);
+            lastShipped = 0;
             session.State.BeltSpotPicker = board.NearestBeltSpot; // copied into undo states and shuffles
             board.Rebuild(session.State);
             board.PlayIntro();
@@ -238,14 +239,18 @@ namespace CargoSort.Game
             else if (n == LevelGenerator.BombsFromLevel) hud.Toast(Loc.T("bomb_intro"), 4.5f);
             else if (n == LevelGenerator.TarpsFromLevel) hud.Toast(Loc.T("tarp_intro"), 4.5f);
             else if (freeUses[Booster.Crane] > 0) hud.Toast(Loc.T("streak_bonus", streak), 2.4f);
+            else if (Kind == LevelKind.Boss) hud.Toast(Loc.T("boss_start"), 3.2f);
+            else if (Kind == LevelKind.Bonus) hud.Toast(Loc.T("bonus_start"), 3.2f);
             else if (IsHard) hud.Toast(Loc.T("hard_start"), 2f);
         }
 
-        private bool IsHard => level > 0 && LevelGenerator.IsHard(level);
+        private LevelKind Kind => LevelGenerator.KindOf(level);
+        private bool IsHard => Kind == LevelKind.Hard;
+        private int lastShipped;
 
         private void RefreshHud()
         {
-            hud.SetLevel(level, IsHard);
+            hud.SetLevel(level, Kind);
             hud.SetTrucks(session.State.TrucksShipped, session.State.TrucksTotal);
             hud.SetBoosters(b => freeUses[b] + Progress.Owned(b), Progress.Coins);
             hud.SetCoins(Progress.Coins);
@@ -351,6 +356,10 @@ namespace CargoSort.Game
 
         private void AfterMove()
         {
+            // Bonus levels: every truck that leaves pays coins (added with the win reward).
+            int shipped = session.State.TrucksShipped;
+            if (Kind == LevelKind.Bonus && shipped > lastShipped) hud.CoinPop(LevelGenerator.BonusCoinsPerTruck * (shipped - lastShipped));
+            lastShipped = shipped;
             RefreshHud();
             ShowTutorialStep();
             if (session.State.Status == GameStatus.Won)
@@ -371,9 +380,12 @@ namespace CargoSort.Game
                 else
                 {
                     Progress.Level = level + 1;
-                    pendingWinReward = (10 + level / 2) * (IsHard ? 2 : 1);
+                    int baseReward = 10 + level / 2;
+                    pendingWinReward = Kind == LevelKind.Bonus ? baseReward + LevelGenerator.BonusCoinsPerTruck * session.State.TrucksShipped
+                                     : baseReward * (Kind == LevelKind.Boss ? 3 : IsHard ? 2 : 1);
+                    if (Kind == LevelKind.Boss) Progress.AddOwned(Booster.Magnet, 1); // the boss gift
                     streak = ++Progress.WinStreak;
-                    piggyAdded = Mathf.Min(Economy.PiggyMax - Progress.Piggy, Economy.PiggyPerWin * (IsHard ? 2 : 1));
+                    piggyAdded = Mathf.Min(Economy.PiggyMax - Progress.Piggy, Economy.PiggyPerWin * (Kind == LevelKind.Boss ? 3 : IsHard ? 2 : 1));
                     Progress.Piggy += piggyAdded;
                     starsAdded = WorldTour.StarsForWin(level);
                     Progress.Stars += starsAdded;

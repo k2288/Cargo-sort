@@ -162,7 +162,7 @@ namespace CargoSort.Game
         }
 
         /// <summary>Fills in the home screen for the next level and the current offers.</summary>
-        public void SetHome(int level, bool hard, int streak, bool challengeReady, bool chestReady)
+        public void SetHome(int level, LevelKind kind, int streak, bool challengeReady, bool chestReady)
         {
             // Backdrop: the city of the World Tour (the last one when the tour is finished).
             int tour = Progress.TourCity;
@@ -174,9 +174,11 @@ namespace CargoSort.Game
             homeSkyline.sprite = TourArt.Land(shown, mask, 1.45f);
 
             playButton.Label.text = Loc.T("level", level);
-            playButton.Label.rectTransform.offsetMin = new Vector2(0, hard ? 36 : 0);
-            playSub.gameObject.SetActive(hard);
-            playButton.BaseColor = hard ? Red : Yellow;
+            bool special = kind != LevelKind.Normal;
+            playButton.Label.rectTransform.offsetMin = new Vector2(0, special ? 36 : 0);
+            playSub.gameObject.SetActive(special);
+            playSub.text = KindLabel(kind);
+            playButton.BaseColor = kind == LevelKind.Hard ? Red : kind == LevelKind.Boss ? Purple : kind == LevelKind.Bonus ? Green : Yellow;
             playButton.SetColor(playButton.BaseColor);
             challengeDot.SetActive(challengeReady);
             chestDot.SetActive(chestReady);
@@ -229,9 +231,13 @@ namespace CargoSort.Game
             for (int i = 0; i < count; i++)
             {
                 int n = first + i;
-                bool done = n < current, now = n == current, hard = LevelGeneratorIsHard(n);
-                float r = now ? 170 : 124;
-                Color fill = done ? Green : now ? (hard ? Red : Yellow) : hard ? (Color)new Color32(0xB2, 0x4A, 0x6A, 0xFF) : Purple;
+                var kind = LevelGenerator.KindOf(n);
+                bool done = n < current, now = n == current, hard = kind == LevelKind.Hard, boss = kind == LevelKind.Boss, bonus = kind == LevelKind.Bonus;
+                float r = (now ? 170 : 124) + (boss ? 26 : 0);
+                Color fill = done ? Green
+                           : boss ? (now ? (Color)new Color32(0x9B, 0x4D, 0xFF, 0xFF) : (Color)new Color32(0x7A, 0x35, 0xD8, 0xFF))
+                           : bonus ? (Color)new Color32(0xFF, 0xCF, 0x2E, 0xFF)
+                           : now ? (hard ? Red : Yellow) : hard ? (Color)new Color32(0xB2, 0x4A, 0x6A, 0xFF) : Purple;
                 if (now)
                 {
                     var glow = Img(pathRoot, Art.Circle, new Color(1, 1, 1, 0.55f), 0);
@@ -256,12 +262,29 @@ namespace CargoSort.Game
                         star.color = Gold;
                         Anchor(star.rectTransform, new Vector2(0.5f, 0.5f), pos[i] + new Vector2((s - 1) * 38, -r / 2 - 18 + (s == 1 ? -6 : 0)), new Vector2(40, 40));
                     }
+                if (!done && boss)
+                {
+                    // A gold crown on top of a boss level
+                    var crown = Icon(pathRoot, "crown", 92);
+                    crown.color = Gold;
+                    Anchor(crown.rectTransform, new Vector2(0.5f, 0.5f), pos[i] + new Vector2(0, r / 2 + 30), new Vector2(92, 92));
+                    var crownShadow = crown.gameObject.AddComponent<Shadow>();
+                    crownShadow.effectColor = new Color32(0x7A, 0x3D, 0x00, 0xFF);
+                    crownShadow.effectDistance = new Vector2(0, -4);
+                }
+                if (!done && bonus)
+                {
+                    // A coin badge on a bonus level
+                    var coin = Coin(pathRoot, 56);
+                    coin.anchorMin = coin.anchorMax = new Vector2(0.5f, 0.5f);
+                    coin.anchoredPosition = pos[i] + new Vector2(r * 0.4f, r * 0.38f);
+                }
                 if (now)
                 {
                     var arrow = Icon(pathRoot, "play", 80);
                     arrow.color = Color.white;
                     arrow.rectTransform.localRotation = Quaternion.Euler(0, 0, -90);
-                    Anchor(arrow.rectTransform, new Vector2(0.5f, 0.5f), pos[i] + new Vector2(0, r / 2 + 70), new Vector2(80, 80));
+                    Anchor(arrow.rectTransform, new Vector2(0.5f, 0.5f), pos[i] + new Vector2(0, r / 2 + (boss ? 120 : 70)), new Vector2(80, 80));
                     arrow.rectTransform.localRotation = Quaternion.Euler(0, 0, -90);
                     var shadow = arrow.gameObject.AddComponent<Shadow>();
                     shadow.effectColor = new Color32(0xB5, 0x56, 0x0A, 0xFF);
@@ -306,7 +329,6 @@ namespace CargoSort.Game
 
         private float markerWave;
 
-        private static bool LevelGeneratorIsHard(int level) => CargoSort.Core.LevelGenerator.IsHard(level);
 
         private void UpdateHome()
         {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using CargoSort.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -199,18 +200,25 @@ namespace CargoSort.Game
             boosterButtons[Booster.Crane].SetColor(on ? Gold : Yellow);
         }
 
-        private bool hardLevel;
+        private LevelKind levelKind;
 
-        public void SetLevel(int level, bool hard = false)
+        /// <summary>The level title: red for hard, purple for boss, gold for bonus levels.</summary>
+        public void SetLevel(int level, LevelKind kind = LevelKind.Normal)
         {
-            hardLevel = hard;
+            levelKind = kind;
             levelText.text = level <= 0 ? Loc.T("challenge") : Loc.T("level", level);
-            levelText.color = hard ? (Color)new Color32(0xFF, 0x6B, 0x5E, 0xFF) : Color.white;
+            levelText.color = kind == LevelKind.Hard ? new Color32(0xFF, 0x6B, 0x5E, 0xFF)
+                            : kind == LevelKind.Boss ? new Color32(0xC9, 0xA0, 0xFF, 0xFF)
+                            : kind == LevelKind.Bonus ? new Color32(0xFF, 0xD2, 0x3A, 0xFF) : (Color32)Color.white;
             levelText.fontSize = 54;
         }
 
+        /// <summary>"HARD LEVEL", "BOSS LEVEL" or "BONUS LEVEL" (or nothing), for the play button and the trucks line.</summary>
+        public static string KindLabel(LevelKind kind) =>
+            kind == LevelKind.Hard ? Loc.T("play_hard") : kind == LevelKind.Boss ? Loc.T("play_boss") : kind == LevelKind.Bonus ? Loc.T("play_bonus") : "";
+
         public void SetTrucks(int shipped, int total) =>
-            trucksText.text = (hardLevel ? Loc.T("play_hard") + "  " : "") + Loc.T("trucks", shipped, total);
+            trucksText.text = (levelKind != LevelKind.Normal ? KindLabel(levelKind) + "  " : "") + Loc.T("trucks", shipped, total);
 
         public void SetCoins(int coins)
         {
@@ -267,6 +275,7 @@ namespace CargoSort.Game
             winPiggy = Chip(chips, "piggy", new Color32(0xFF, 0xB3, 0xD1, 0xFF), new Vector2(0, 0));
             winStars = Chip(chips, "star", new Color32(0xFF, 0xE0, 0x66, 0xFF), new Vector2(280, 0));
             winRush = Chip(chips, "bolt", new Color32(0xFF, 0xB2, 0x7A, 0xFF), new Vector2(560, 0));
+            winGift = Chip(chips, "magnet", new Color32(0xFF, 0x9A, 0x8C, 0xFF), new Vector2(840, 0));
 
             var x3 = MakeCandy(box, Green, () => ClaimWin?.Invoke(true), Loc.T("claim_x3"), 52, null, 0, 0, Loc.T("watch_ad"));
             Anchor(x3.Root, new Vector2(0.5f, 0.5f), new Vector2(0, -100), new Vector2(700, 170));
@@ -289,14 +298,15 @@ namespace CargoSort.Game
             return t;
         }
 
-        private Text winStars, winRush;
+        private Text winStars, winRush, winGift;
 
         /// <summary>streak 0 hides the chips (daily challenge). starsAdded: World Tour stars from this win.</summary>
         public void ShowWin(bool show, int level = 0, int reward = 0, int streak = 0, int piggyAdded = 0, int starsAdded = 0, int rushAdded = 0)
         {
             winPanel.SetActive(show);
             if (!show) return;
-            winTitle.text = level > 0 ? Loc.T("win_title", level) : Loc.T("challenge_win");
+            var kind = LevelGenerator.KindOf(level);
+            winTitle.text = level <= 0 ? Loc.T("challenge_win") : kind == LevelKind.Boss ? Loc.T("boss_win") : kind == LevelKind.Bonus ? Loc.T("bonus_win") : Loc.T("win_title", level);
             winReward.text = "+" + Economy.Number(reward);
             winChips.SetActive(streak > 0);
             winStreak.text = Loc.T("win_streak", streak);
@@ -306,17 +316,19 @@ namespace CargoSort.Game
             winStars.text = Loc.T("win_stars", starsAdded);
             winRush.transform.parent.gameObject.SetActive(rushAdded > 0);
             winRush.text = Loc.T("rush_win", rushAdded);
-            // Center the chips that are shown (narrower when there are 4).
+            winGift.transform.parent.gameObject.SetActive(kind == LevelKind.Boss); // the boss gift: one Magnet
+            winGift.text = Loc.T("boss_gift");
+            // Center the chips that are shown (narrower when there are 4 or 5).
             var shown = new System.Collections.Generic.List<RectTransform>();
-            foreach (var t in new[] { winStreak, winPiggy, winStars, winRush })
+            foreach (var t in new[] { winStreak, winPiggy, winStars, winRush, winGift })
                 if (t.transform.parent.gameObject.activeSelf) shown.Add((RectTransform)t.transform.parent);
-            float step = shown.Count >= 4 ? 212 : 280;
+            float step = shown.Count >= 5 ? 172 : shown.Count >= 4 ? 212 : 280;
             for (int i = 0; i < shown.Count; i++)
             {
                 shown[i].anchoredPosition = new Vector2((i - (shown.Count - 1) / 2f) * step, 0);
                 shown[i].sizeDelta = new Vector2(step - 10, 76);
                 var label = shown[i].GetComponentInChildren<Text>();
-                label.fontSize = shown.Count >= 4 ? 28 : 34;
+                label.fontSize = shown.Count >= 5 ? 24 : shown.Count >= 4 ? 28 : 34;
                 label.rectTransform.sizeDelta = new Vector2(step - 60, 70);
             }
             PopIn(winPanel);
@@ -647,6 +659,37 @@ namespace CargoSort.Game
             toast.SetActive(true);
             toast.transform.SetAsLastSibling();
             toastUntil = Time.unscaledTime + seconds;
+        }
+
+        /// <summary>A "+5" with a coin that floats up under the trucks (bonus levels pay for every truck).</summary>
+        public void CoinPop(int amount)
+        {
+            if (amount <= 0) return;
+            StartCoroutine(CoinPopRoutine(amount));
+        }
+
+        private IEnumerator CoinPopRoutine(int amount)
+        {
+            var root = MakeRect("CoinPop", safeRect);
+            Anchor(root, new Vector2(0.5f, 1), new Vector2(0, -470), new Vector2(260, 90));
+            var coin = Coin(root, 64);
+            coin.anchorMin = coin.anchorMax = new Vector2(0.5f, 0.5f);
+            coin.anchoredPosition = new Vector2(-62, 0);
+            var text = MakeText(root, "+" + Economy.Number(amount), 64, TextAnchor.MiddleCenter, Art.DisplayFont);
+            text.color = new Color32(0xFF, 0xD2, 0x3A, 0xFF);
+            AddOutline(text, new Color32(0x7A, 0x3D, 0x00, 0xFF), 5);
+            Anchor(text.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(40, 0), new Vector2(180, 90));
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            Feedback.Click();
+            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime / 1.1f)
+            {
+                root.anchoredPosition = new Vector2(0, -470 + 160 * t);
+                root.localScale = Vector3.one * (t < 0.2f ? 0.6f + 2.5f * t : 1.1f - 0.1f * t);
+                group.alpha = t < 0.2f ? t / 0.2f : 1f - (t - 0.2f) / 0.8f;
+                yield return null;
+            }
+            Destroy(root.gameObject);
         }
 
         /// <summary>Gold coins fly from the middle of the screen to the coin counter.</summary>

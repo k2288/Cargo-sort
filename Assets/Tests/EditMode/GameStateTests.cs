@@ -357,7 +357,7 @@ namespace CargoSort.Tests
             int Count(LevelData d) { int n = 0; foreach (var col in d.Bombs) foreach (int b in col) if (b > 0) n++; return n; }
             Assert.AreEqual(0, Count(LevelGenerator.Generate(55)));
             Assert.AreEqual(1, Count(LevelGenerator.Generate(56)));
-            Assert.AreEqual(2, Count(LevelGenerator.Generate(70)));
+            Assert.AreEqual(2, Count(LevelGenerator.Generate(71))); // 70 is a bonus level (no twists)
             for (int n = 56; n <= 90; n += 3)
                 Assert.IsTrue(Solver.CanSolve(LevelGenerator.Generate(n)), "level " + n);
         }
@@ -549,6 +549,61 @@ namespace CargoSort.Tests
             Assert.IsTrue(RatePrompt.ShouldAsk(first + RatePrompt.Gap, streak, 1, first, false));
             Assert.IsFalse(RatePrompt.ShouldAsk(200, streak, RatePrompt.MaxAsks, 100, false), "asked enough");
             Assert.IsFalse(RatePrompt.ShouldAsk(200, streak, 1, 8, true), "rated or said no thanks");
+        }
+
+        [Test]
+        public void LevelKindsFollowTheirPattern()
+        {
+            Assert.AreEqual(LevelKind.Hard, LevelGenerator.KindOf(5));
+            Assert.AreEqual(LevelKind.Bonus, LevelGenerator.KindOf(10));
+            Assert.AreEqual(LevelKind.Normal, LevelGenerator.KindOf(15), "the first belt level stays normal");
+            Assert.AreEqual(LevelKind.Bonus, LevelGenerator.KindOf(20));
+            Assert.AreEqual(LevelKind.Boss, LevelGenerator.KindOf(25));
+            Assert.AreEqual(LevelKind.Bonus, LevelGenerator.KindOf(30));
+            Assert.AreEqual(LevelKind.Hard, LevelGenerator.KindOf(35));
+            Assert.AreEqual(LevelKind.Normal, LevelGenerator.KindOf(40), "the first two-color level stays normal");
+            Assert.AreEqual(LevelKind.Boss, LevelGenerator.KindOf(50), "a boss beats a bonus");
+            Assert.AreEqual(LevelKind.Boss, LevelGenerator.KindOf(75));
+            Assert.AreEqual(LevelKind.Normal, LevelGenerator.KindOf(7));
+            Assert.AreEqual(LevelKind.Normal, LevelGenerator.KindOf(0), "the daily challenge has no kind");
+            Assert.AreEqual(3, WorldTour.StarsForWin(25));
+            Assert.AreEqual(2, WorldTour.StarsForWin(35));
+            Assert.AreEqual(1, WorldTour.StarsForWin(30));
+        }
+
+        [Test]
+        public void BonusLevelsAreRelaxedAndCannotBeLost()
+        {
+            var data = LevelGenerator.Generate(20); // 30 is a belt level too: there crates keep riding until a truck takes them
+            Assert.IsTrue(data.Bonus && data.NoLose && !data.Belt);
+            Assert.LessOrEqual(data.ColorCount, 4);
+            Assert.IsTrue(Solver.CanSolve(data), "a bonus level can still be finished completely");
+            Assert.IsTrue(data.NoLose, "checking it does not change the level");
+
+            // Played badly: always the first stack that can be tapped. It ends as a win, never a loss.
+            var s = new GameState(data);
+            for (int guard = 0; guard < 500 && s.Status == GameStatus.Playing; guard++)
+            {
+                int c = 0;
+                while (c < s.Columns.Count && !s.CanTap(c)) c++;
+                if (c == s.Columns.Count) break;
+                s.Tap(c);
+            }
+            Assert.AreEqual(GameStatus.Won, s.Status);
+
+            // The same layout on a normal level is lost when nothing can move.
+            var normal = LevelGenerator.Generate(31);
+            Assert.IsFalse(normal.NoLose);
+        }
+
+        [Test]
+        public void BossLevelsAreHarderThanTheirNeighbours()
+        {
+            Assert.Less(LevelGenerator.TargetWinRate(25), LevelGenerator.TargetWinRate(24));
+            Assert.Less(LevelGenerator.TargetWinRate(25), LevelGenerator.TargetWinRate(26));
+            var boss = LevelGenerator.Generate(25);
+            Assert.IsTrue(boss.Boss && !boss.NoLose);
+            Assert.IsTrue(Solver.CanSolve(boss));
         }
 }
 }

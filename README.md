@@ -33,7 +33,10 @@ Everything (board, trucks, UI) is built from code at runtime, so there are no pr
 
 Levels are generated from the level number, so level 12 is the same on every phone. Each level is
 checked by a solver before it is used, so every level can be beaten. Difficulty grows with more
-colors, more trucks and a smaller dock; every 5th level is a hard level with one less dock slot.
+colors, more trucks and a smaller dock. Level kinds (`LevelGenerator.KindOf`): every 25th level is a **boss level**
+(hardest in its range, 3x coins, 3 stars and a free Magnet; a crown on the map), every 10th a **bonus level** (4 colors,
+a big dock, no twists, can't be lost, +5 coins for every truck that leaves), and the other multiples of 5 are **hard
+levels** (one less dock slot, double coins). Levels that introduce a twist stay normal.
 Tune it in `LevelGenerator.ForLevel`.
 
 Twists come in over time: "?" crates from level 11, the **conveyor belt** from level 15 (then every
@@ -49,7 +52,7 @@ covered and can't be tapped, craned or shuffled until the stack next to it, show
 crates ride around and jump onto a truck of their color as they pass under it. Belt levels are
 checked with dock rules, because on the belt a player can always wait for a crate to come around.
 
-**World Tour (meta):** each win gives a star (2 on hard levels). Stars build the landmarks of the
+**World Tour (meta):** each win gives a star (2 on hard levels, 3 on boss levels). Stars build the landmarks of the
 current city (4 per city, costs 3+ stars, each pays coins). Finishing a city gives coins plus a Crane,
 a Magnet and a Shuffle, and the tour moves to the next of 8 cities (Tehran, Istanbul, Dubai, Cairo,
 Paris, London, New York, Tokyo). The home screen is a scene of the current city (its sky and its four landmarks, built ones in colour) with a winding level road in front, the city banner on top, and a tab bar along the bottom (Tour, Shop, starter pack, Rush Week, daily challenge, free gift). Popups are purple panels with a gold ribbon title; the board uses a bright harbor-day theme. Rules and

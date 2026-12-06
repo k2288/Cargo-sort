@@ -26,8 +26,14 @@ namespace CargoSort.Core
         public List<int> TruckCapacities = new List<int>();      // per truck in TruckColors (big trucks hold more)
         public List<int> TruckSecondColors = new List<int>();    // per truck: second color of a two-color truck, or -1
         public bool Hard;
+        public bool Boss;   // boss level (see LevelGenerator.IsBoss)
+        public bool Bonus;  // bonus level (see LevelGenerator.IsBonus)
+        public bool NoLose; // when no crate can move, the level ends as a win (bonus levels)
         public bool Belt;   // conveyor belt instead of the dock (see GameState.Belt)
     }
+
+    /// <summary>What kind of level a level number is (see LevelGenerator.KindOf).</summary>
+    public enum LevelKind { Normal, Hard, Bonus, Boss }
 
     public struct Difficulty
     {
@@ -48,6 +54,8 @@ namespace CargoSort.Core
         public int Bombs;
         public int Tarps;
         public bool Hard;
+        public bool Boss;
+        public bool Bonus;
     }
 
     /// <summary>
@@ -60,11 +68,28 @@ namespace CargoSort.Core
         public const int HiddenFromLevel = 11;
         public const int FrozenFromLevel = 21;
 
+        /// <summary>Levels that introduce a twist. They stay normal levels (never hard, bonus or boss), so it is learned calmly.</summary>
+        public static bool IsIntro(int level) =>
+            level == HiddenFromLevel || level == BeltFromLevel || level == FrozenFromLevel || level == TapedFromLevel || level == BigTrucksFromLevel ||
+            level == TwoColorFromLevel || level == LocksFromLevel || level == BombsFromLevel || level == TarpsFromLevel;
+
+        /// <summary>Every 25th level is a boss level: the hardest in its range, 3x coins, 3 stars and a free Magnet.</summary>
+        public static bool IsBoss(int level) => level >= 25 && level % 25 == 0 && !IsIntro(level);
+
         /// <summary>
-        /// Every 5th level is a hard level: one less dock slot, double coins. Not the levels that introduce
-        /// something new (the first belt level and the first two-color trucks), so players learn it calmly.
+        /// Every 10th level (not a boss) is a bonus level: few colors, a big dock, no twists, it can't be lost (when no
+        /// crate can move the level just ends as a win), and every truck that leaves pays <see cref="BonusCoinsPerTruck"/>.
         /// </summary>
-        public static bool IsHard(int level) => level >= 5 && level % 5 == 0 && level != BeltFromLevel && level != TwoColorFromLevel;
+        public static bool IsBonus(int level) => level >= 10 && level % 10 == 0 && !IsBoss(level) && !IsIntro(level);
+
+        public const int BonusCoinsPerTruck = 5;
+
+        /// <summary>Normal, hard, bonus or boss.</summary>
+        public static LevelKind KindOf(int level) =>
+            level <= 0 ? LevelKind.Normal : IsBoss(level) ? LevelKind.Boss : IsBonus(level) ? LevelKind.Bonus : IsHard(level) ? LevelKind.Hard : LevelKind.Normal;
+
+        /// <summary>The other multiples of 5 are hard levels: one less dock slot, double coins.</summary>
+        public static bool IsHard(int level) => level >= 5 && level % 5 == 0 && !IsBoss(level) && !IsBonus(level) && !IsIntro(level);
 
         public static Difficulty ForLevel(int level)
         {
@@ -80,9 +105,11 @@ namespace CargoSort.Core
             d.Columns = Math.Max(4, Math.Min(d.Colors, 7));
             d.Buffer = level < 15 ? 5 : 4;
 
-            // Every 5th level is a "hard" level with one less dock slot.
+            // Hard and boss levels have one less dock slot.
             d.Hard = IsHard(level);
-            if (d.Hard) d.Buffer -= 1;
+            d.Boss = IsBoss(level);
+            d.Bonus = IsBonus(level);
+            if (d.Hard || d.Boss) d.Buffer -= 1;
 
             // A new twist every 10 levels.
             if (level >= HiddenFromLevel) d.HiddenPercent = Math.Min(20 + (level - HiddenFromLevel) / 2, 30);
@@ -97,6 +124,15 @@ namespace CargoSort.Core
             if (level >= LocksFromLevel) d.Locks = Math.Min(1 + (level - LocksFromLevel) / 10, 3);
             if (level >= BombsFromLevel) d.Bombs = level >= BombsFromLevel + 10 ? 2 : 1;
             if (level >= TarpsFromLevel) d.Tarps = level >= TarpsFromLevel + 16 ? 2 : 1;
+            if (d.Bonus)
+            {
+                // A relaxed coin run: few colors, a big dock, no twists.
+                d.Colors = Math.Min(4, Math.Max(3, d.Colors - 3));
+                d.Trucks = d.Colors * 3;
+                d.Columns = Math.Max(4, d.Colors + 1);
+                d.Buffer += 2;
+                d.HiddenPercent = d.FrozenColumns = d.TapedPairs = d.BigTrucks = d.TwoColorTrucks = d.Locks = d.Bombs = d.Tarps = 0;
+            }
             return d;
         }
 
@@ -134,6 +170,9 @@ namespace CargoSort.Core
         public static LevelData Generate(int level)
         {
             var data = Generate(level, ForLevel(level), level * 7919);
+            // Set after generating: the solver and the rater must still see a stuck bonus level as lost,
+            // so every bonus level can be finished completely.
+            data.NoLose = data.Bonus;
             if (IsBelt(level))
             {
                 data.Belt = true;
@@ -205,8 +244,10 @@ namespace CargoSort.Core
             double baseRate = level <= 20 ? 0.92 - (level - 3) * (0.25 / 17.0)      // 0.92 at level 3 -> 0.67 at level 20
                             : level <= 40 ? 0.67 - (level - 20) * (0.15 / 20.0)     // -> 0.52 at level 40
                             : Math.Max(0.42, 0.52 - (level - 40) * 0.002);          // -> 0.42 from level 90
-            double[] wave = { -0.10, 0.06, 0.03, 0.0, -0.03 }; // index = level % 5 (0 = HARD level: a bit harder, not a wall)
-            return Math.Min(0.97, Math.Max(0.3, baseRate + wave[level % 5]));
+            if (IsBonus(level)) return 0.97;
+            double kind = IsBoss(level) ? -0.18 : IsHard(level) ? -0.10 : level % 5 == 0 ? 0.0
+                         : new[] { 0.0, 0.06, 0.03, 0.0, -0.03 }[level % 5]; // a small sawtooth between the multiples of 5
+            return Math.Min(0.97, Math.Max(0.3, baseRate + kind));
         }
 
         public static LevelData Build(int level, Difficulty d, Random rng)
@@ -219,6 +260,8 @@ namespace CargoSort.Core
                 BufferSize = d.Buffer,
                 BayCount = d.Bays,
                 Hard = d.Hard,
+                Boss = d.Boss,
+                Bonus = d.Bonus,
             };
 
             for (int i = 0; i < d.Trucks; i++) data.TruckColors.Add(i % d.Colors);
@@ -404,6 +447,7 @@ namespace CargoSort.Core
         /// <summary>Returns the list of column taps that wins, or null if greedy play fails.</summary>
         public static List<int> Solve(GameState s)
         {
+            s.NoLose = false; // the solver plays by the normal rules: a stuck bonus level is not a win
             var moves = new List<int>();
             int guard = 2000;
             while (s.Status == GameStatus.Playing && guard-- > 0)
