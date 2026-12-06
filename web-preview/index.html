@@ -359,6 +359,12 @@ body[data-skin="saga"] .devrow input { background: #2b1170; }
 .sploading .mini { position: absolute; top: -21px; left: 0; width: 44px; height: 28px; margin-left: -30px; animation: ride 1.7s ease-out forwards; }
 @keyframes ride { to { left: 100%; } }
 body[data-skin="saga"] .bname.timer { font-size: 10.5px; padding: 1px 6px; border-radius: 8px; white-space: nowrap; max-width: 74px; overflow: hidden; text-overflow: ellipsis; }
+.coinpop { position: fixed; z-index: 40; transform: translate(-50%, -50%); pointer-events: none; font: 400 26px var(--display); color: #ffd23a;
+  -webkit-text-stroke: 5px #7a3d00; paint-order: stroke fill; animation: coinup 1.1s ease-out forwards; }
+.coinpop::before { content: ""; display: inline-block; width: 18px; height: 18px; margin-inline-end: 4px; vertical-align: -2px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3a0, #ffc21f 60%, #c98a00); border: 2px solid #7a3d00; }
+@keyframes coinup { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -160%) scale(1); } }
+body[data-skin="saga"] .play.purple { --c1: #c9a0ff; --c2: #7a35d8; --edge: #3a1088; }
+body[data-skin="saga"] .play.gold { --c1: #86e874; --c2: #35b84a; --edge: #1d7a31; }
 #splash { position: fixed; inset: 0; z-index: 30; overflow: hidden; cursor: pointer; transition: opacity .45s, transform .45s; }
 #splash.gone { opacity: 0; transform: scale(1.06); pointer-events: none; }
 #splashArt svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -399,6 +405,7 @@ body[data-skin="saga"] .bname.timer { font-size: 10.5px; padding: 1px 6px; borde
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 1.5c1 4.2 7 6.5 7 13a7 7 0 0 1-14 0c0-3.2 1.7-5.4 3.4-6.6-.1 2.4 1 3.7 2.3 3.9-1.2-3.6-.1-7.3 1.3-10.3z"/></symbol>
   <symbol id="i-gift" viewBox="0 0 24 24"><path d="M2.5 8.5h19v4.5h-19zm1.5 6h7v8H4zm9 0h7v8h-7zM11 8.5h2v14h-2zM12 8C9.6 3 5.2 3.4 5.6 6.1 6 8.4 9.4 8 12 8zm0 0c2.4-5 6.8-4.6 6.4-1.9C18 8.4 14.6 8 12 8z"/></symbol>
   <symbol id="i-piggy" viewBox="0 0 24 24"><path d="M4 11.5C4 7.4 8 4.5 12.6 4.5c1.9 0 3.6.5 5 1.4l2.4-1.6v3.9c.9.9 1.5 2 1.8 3.3H23v3.5h-1.3a7.6 7.6 0 0 1-3.2 4v3.5h-3.3v-2.3h-4.4V22H7.5v-3.6A7.4 7.4 0 0 1 4 11.5zm12.3-1.7a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM10 6.5v1.6h4.4V6.5z"/><path d="M1 9.5c0 1.4 1 2.4 3 2.4" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M2.5 7.5 7.4 12 12 4.5l4.6 7.5 4.9-4.5-1.9 11H4.4zM4.6 20h14.8v2H4.6z"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 1.8 3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1-5.4-4.9 7.2-.8z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m3 12.5 2.8-2.8 4 4L18.2 5.3 21 8.1 9.8 19.3z"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M14.2 1.5 4 13.6h6.4L8.8 22.5 20 9.8h-6.6z"/></symbol>
@@ -442,7 +449,7 @@ body[data-skin="saga"] .bname.timer { font-size: 10.5px; padding: 1px 6px; borde
 <div id="splash" hidden><div id="splashArt"></div><div class="splogo"><span>CARGO</span><span>SORT</span><div class="spsub" id="spSub"></div></div><div class="spcity" id="spCity" hidden></div>
   <div class="spbottom"><div class="sploading road"><i></i><svg class="mini" viewBox="-10 -260 420 280"></svg></div><div class="sptap" id="spTap">Tap to start</div><div class="spver">v1.0</div></div></div>
 <div class="overlay" id="win" hidden><div class="card"><h2 id="winTitle">Level complete!</h2><p class="reward"><span class="coin big"></span><span id="winReward">+10</span></p>
-  <div class="winrow"><span class="chip" id="winStreak"><svg class="ic"><use href="#i-flame"/></svg><span></span></span><span class="chip pig" id="winPiggy"><svg class="ic"><use href="#i-piggy"/></svg><span></span></span><span class="chip stars" id="winStars"><svg class="ic"><use href="#i-star"/></svg><span></span></span><span class="chip" id="winRush" hidden><svg class="ic"><use href="#i-bolt"/></svg><span></span></span></div>
+  <div class="winrow"><span class="chip" id="winStreak"><svg class="ic"><use href="#i-flame"/></svg><span></span></span><span class="chip pig" id="winPiggy"><svg class="ic"><use href="#i-piggy"/></svg><span></span></span><span class="chip stars" id="winStars"><svg class="ic"><use href="#i-star"/></svg><span></span></span><span class="chip" id="winRush" hidden><svg class="ic"><use href="#i-bolt"/></svg><span></span></span><span class="chip" id="winGift" hidden><svg class="ic"><use href="#i-magnet"/></svg><span></span></span></div>
   <button class="ad" id="claim3"><span data-t="claim_x3">Claim x3</span><small data-t="watch_ad">WATCH AD</small></button>
   <button id="claim" data-t="claim">Claim</button></div></div>
 <div class="overlay" id="lose" hidden><div class="card"><h2 data-t="lose_title">Dock is full!</h2><p data-t="lose_text">No crate can move.</p><p class="warn" id="streakWarn" hidden></p>
@@ -540,17 +547,26 @@ const accepts = (t, c) => !!t && ((c === t.color && t.loaded1 < t.need1) || (c =
 // Loads one crate and returns the spot it goes to (first-color spots come first).
 function loadTruck(t, c) { t.loaded++; if (c === t.color && t.loaded1 < t.need1) return t.loaded1++; return t.need1 + t.loaded2++; }
 const BELT_EXTRA = 2;
-const isHard = level => level >= 5 && level % 5 === 0;
+// Level kinds (same rules as LevelGenerator.cs). Levels that introduce a twist stay normal, so it is learned calmly.
+// Boss every 25th level (hardest, 3x coins + a free Magnet), bonus every 10th (easy, can't be lost, coins for every
+// truck), hard on the other multiples of 5 (one dock slot less, double coins).
+const INTRO_LEVELS = [HIDDEN_FROM, BELT_FROM, FROZEN_FROM, TAPE_FROM, BIG_FROM, TWO_FROM, LOCK_FROM, BOMB_FROM, TARP_FROM];
+const isIntro = level => INTRO_LEVELS.includes(level);
+const isBoss = level => level >= 25 && level % 25 === 0 && !isIntro(level);
+const isBonus = level => level >= 10 && level % 10 === 0 && !isBoss(level) && !isIntro(level);
+const isHard = level => level >= 5 && level % 5 === 0 && !isBoss(level) && !isBonus(level) && !isIntro(level);
+const BONUS_COINS_PER_TRUCK = 5;
 function difficulty(level) {
   const d = { bays: 2, capacity: 3, maxHeight: 8 };
   if (level <= 1) return { ...d, colors: 2, trucks: 4, columns: 3, buffer: 5 };
   if (level === 2) return { ...d, colors: 3, trucks: 6, columns: 4, buffer: 5 };
-  d.colors = Math.min(3 + Math.floor((level - 1) / 3), 8);
-  d.trucks = Math.min(d.colors * 2 + Math.floor((level - 1) / 2), 16);
+  // New colors every 4 levels (all 8 from level 21).
+  d.colors = Math.min(3 + Math.floor((level - 1) / 4), 8);
+  d.trucks = Math.min(d.colors * 2 + Math.floor((level - 1) / 3), 16);
   d.columns = Math.max(4, Math.min(d.colors, 7));
   d.buffer = level < 15 ? 5 : 4;
-  if (level % 5 === 0) d.buffer -= 1;
-  d.hard = isHard(level);
+  d.hard = isHard(level); d.boss = isBoss(level); d.bonus = isBonus(level);
+  if (d.hard || d.boss) d.buffer -= 1;
   if (level >= HIDDEN_FROM) d.hiddenPct = Math.min(20 + Math.floor((level - HIDDEN_FROM) / 2), 30);
   if (level >= TAPE_FROM) d.tapedPairs = Math.min(1 + Math.floor((level - TAPE_FROM) / 8), 3);
   if (level >= BIG_FROM) d.bigTrucks = Math.min(1 + Math.floor((level - BIG_FROM) / 10), 3);
@@ -559,6 +575,10 @@ function difficulty(level) {
   if (level >= BOMB_FROM) d.bombs = level >= BOMB_FROM + 10 ? 2 : 1;
   if (level >= TARP_FROM) d.tarps = level >= TARP_FROM + 16 ? 2 : 1;
   if (level >= FROZEN_FROM) { d.frozenCols = level >= 41 ? 2 : 1; d.frozenTaps = 3 + (level % 3); }
+  if (d.bonus) { // a relaxed coin run: few colors, a big dock, no twists
+    d.colors = Math.min(4, Math.max(3, d.colors - 3)); d.trucks = d.colors * 3; d.columns = Math.max(4, d.colors + 1); d.buffer += 2;
+    d.hiddenPct = d.tapedPairs = d.bigTrucks = d.twoColorTrucks = d.locks = d.bombs = d.tarps = d.frozenCols = 0;
+  }
   return d;
 }
 
@@ -631,14 +651,20 @@ function build(level, d, r) {
 
 // Builds several solvable layouts and keeps the one whose casual-player win rate is closest to the
 // target for this level (a slowly falling sawtooth). If all are far too hard, the dock gets one more slot.
-const CANDIDATES = 12, TOO_HARD = 0.2, MAX_EASING = 1;
+// Up to level 60 the dock may get up to 3 extra slots until a layout is near its target; above that one, as before.
+const CANDIDATES = 12, EASY_UNTIL = 60;
+const tooHardMargin = level => level <= EASY_UNTIL ? 0.1 : 0.2, maxEasing = level => level <= EASY_UNTIL ? 3 : 1;
+// Real-player win rates (the casual-player simulation below is calibrated to real players).
 function targetWinRate(level) {
   if (level <= 0) return 0.3;
   if (level <= 3) return 0.95;
-  const base = level <= 30 ? 0.9 - (level - 3) * (0.5 / 27) : Math.max(0.25, 0.4 - (level - 30) * 0.005);
-  const wave = [-0.15, 0.12, 0.04, 0, -0.05];
-  return Math.min(0.97, Math.max(0.12, base + wave[level % 5]));
+  if (isBonus(level)) return 0.97;
+  const base = level <= 20 ? 0.92 - (level - 3) * (0.25 / 17) : level <= 40 ? 0.67 - (level - 20) * (0.15 / 20) : Math.max(0.42, 0.52 - (level - 40) * 0.002);
+  const kind = isBoss(level) ? -0.18 : isHard(level) ? -0.10 : level % 5 === 0 ? 0 : [0, 0.06, 0.03, 0, -0.03][level % 5];
+  return Math.min(0.97, Math.max(0.3, base + kind));
 }
+// 0.4 matches real players (analytics, Dec 2026); 0.65 rated levels 2-10x easier than players found them.
+const CASUAL_SKILL = 0.4;
 function casualWinRate(data, seed, runs = 40) {
   const r = rng(seed ^ 0x5bd1e995), start = new Game(data); let wins = 0;
   for (let run = 0; run < runs; run++) {
@@ -646,7 +672,7 @@ function casualWinRate(data, seed, runs = 40) {
     while (s.status === "playing" && guard-- > 0) {
       const cols = [...s.columns.keys()];
       let choices = cols.filter(c => s.canTap(c) && s.bayFor(s.top(c)) >= 0);
-      if (!choices.length && r() < 0.65) { const m = pickMove(s); if (m >= 0 && s.canTap(m)) { s.tap(m); continue; } }
+      if (!choices.length && r() < CASUAL_SKILL) { const m = pickMove(s); if (m >= 0 && s.canTap(m)) { s.tap(m); continue; } }
       if (!choices.length) choices = cols.filter(c => s.canTap(c));
       if (!choices.length) break;
       s.tap(choices[Math.floor(r() * choices.length)]);
@@ -667,7 +693,7 @@ function generate(level, d = difficulty(level), seed = level * 7919) {
       const rate = casualWinRate(last, seed), gap = Math.abs(rate - target) + missing;
       if (gap < bestGap) { bestGap = gap; best = last; bestRate = rate; }
     }
-    if (best && (bestRate >= target - TOO_HARD || extra >= MAX_EASING)) break;
+    if (best && (bestRate >= target - tooHardMargin(level) || extra >= maxEasing(level))) break;
   }
   return best || last;
 }
@@ -695,6 +721,7 @@ class Game {
     this.queue = data.trucks.slice(); this.next = 0; this.capacity = data.capacity; this.shipped = 0; this.status = "playing";
     this.caps = (data.truckCaps || data.trucks.map(() => data.capacity)).slice(); this.color2 = (data.truckColor2 || data.trucks.map(() => -1)).slice();
     this.belt = !!data.belt; // belt crates load only when they pass their truck (the view moves the belt)
+    this.noLose = !!data.noLose; // bonus level: when stuck, the level just ends (as a win) with what was shipped
     const ev = []; for (let b = 0; b < this.bays.length; b++) this.arrive(b, ev);
     this.update();
   }
@@ -808,7 +835,7 @@ class Game {
     if (this.bombs.some(col => col.some(v => v > 0 && v <= this.moves))) { this.exploded = true; this.status = "lost"; return; }
     for (let c = 0; c < this.columns.length; c++) if (this.canTap(c)) return;
     if (this.belt && this.buffer.some(c => c !== EMPTY && this.bayFor(c) >= 0)) return; // a belt crate is on its way to a truck
-    this.status = "lost";
+    this.status = this.noLose ? "won" : "lost";
   }
 }
 
@@ -1220,6 +1247,7 @@ async function play(events) {
       } else { view.buffer[e.ti] = e.color; sfx.thud(); buzz(12); puff(to[0], to[1] - 0.45, 5, "rgba(255,255,255,.4)", 0.7); }
     } else if (e.k === "depart") {
       const t = view.bays[e.bay], [bx, by] = bayPos(e.bay); sfx.horn(); buzz(25);
+      if (game.noLose && level > 0) { coinPop(bx, by - 1.2, "\u200e+" + num(BONUS_COINS_PER_TRUCK)); sfx.coins(); }
       puff(bx - 1.6, by - 0.6, 6, "rgba(200,200,200,.6)", 0.3);
       await tween(0.32, k => { const e2 = Math.pow(k, 1.6); t.off = e2 * 10; t.bounce = 0.05 * Math.sin(k * 9) * (1 - k); }); view.bays[e.bay] = null;
     } else if (e.k === "uncover") {
@@ -1308,6 +1336,10 @@ const STR = {
   tut_truck: ["Tap this column: its top crate\njumps onto the matching truck", "روی این ستون بزن: جعبه بالایی\nروی کامیون هم‌رنگ می‌پرد"],
   tut_dock: ["No truck for this color? It waits on the dock.\nDon't let the dock fill up!", "کامیون هم‌رنگ نیست؟ جعبه روی اسکله می‌ماند.\nنگذار اسکله پر شود!"], coins_price: ["{0} coins", "{0} سکه"], next_short: ["Next", "بعدی"],
   hard_level: ["Level {0} - HARD", "مرحله {0} - سخت"], hard_start: ["Hard level! Double coins", "مرحله سخت! سکه دو برابر"],
+  boss_level: ["Level {0} - BOSS", "مرحله {0} - غول"], boss_start: ["Boss level! Win for 3x coins and a free Magnet", "مرحلهٔ غول! برنده شو: ۳ برابر سکه و یک آهنربای رایگان"],
+  bonus_level: ["Level {0} - BONUS", "مرحله {0} - جایزه"], bonus_start: ["Bonus level! You can't lose: every truck pays coins", "مرحلهٔ جایزه! باختی در کار نیست: هر کامیون سکه می‌دهد"],
+  play_boss: ["BOSS LEVEL", "مرحلهٔ غول"], play_bonus: ["BONUS LEVEL", "مرحلهٔ جایزه"],
+  boss_win: ["Boss defeated!", "غول شکست خورد!"], bonus_win: ["Bonus level done!", "مرحلهٔ جایزه تمام شد!"], boss_gift: ["+1 Magnet", "+۱ آهنربا"],
   tarp_intro: ["New: a covered stack opens when the stack its arrow points to is empty", "جدید: ستون پوشیده وقتی ستونی که فلش نشان می‌دهد خالی شود باز می‌شود"],
   covered: ["Covered! Empty the stack the arrow points to", "پوشیده! ستونی که فلش نشان می‌دهد را خالی کن"],
   lock_intro: ["New: locked crates open when their key crate leaves its stack", "جدید: جعبه قفل با برداشتن جعبه کلیددار باز می‌شود"],
@@ -1617,7 +1649,7 @@ const TOUR_SLOTS = [16, 39, 62, 85];
 const markCost = (ci, i) => 3 + i + ci;                 // stars
 const markReward = (ci, i) => 40 + 20 * i + 10 * ci;    // coins
 const cityReward = ci => [["coins", 200 + 50 * ci], ["crane", 1], ["magnet", 1], ["shuffle", 1]];
-const winStars = lv => lv > 0 ? (isHard(lv) ? 2 : 1) : 0;
+const winStars = lv => lv > 0 ? (isBoss(lv) ? 3 : isHard(lv) ? 2 : 1) : 0;
 const stars = () => store.get("stars", 0), tourCity = () => Math.min(store.get("tourCity", 0), TOUR.length), tourBuilt = () => store.get("tourBuilt", 0);
 const isBuilt = (mask, i) => (mask >> i & 1) === 1;
 function canBuildAny() { const ci = tourCity(); if (ci >= TOUR.length) return false; const b = tourBuilt(); return TOUR[ci].marks.some((_, i) => !isBuilt(b, i) && stars() >= markCost(ci, i)); }
@@ -1761,8 +1793,9 @@ function maybeStarter() {
 function renderHome() {
   const cur = Math.max(1, store.get("level", 1));
   $("playLabel").textContent = t("level", cur);
-  $("playSub").hidden = !isHard(cur); $("playSub").textContent = t("play_hard");
-  $("playBtn").className = "play " + (isHard(cur) ? "red" : "green");
+  const kind = isBoss(cur) ? "boss" : isBonus(cur) ? "bonus" : isHard(cur) ? "hard" : "";
+  $("playSub").hidden = !kind; $("playSub").textContent = kind ? t("play_" + kind) : "";
+  $("playBtn").className = "play " + ({ boss: "purple", bonus: "gold", hard: "red" }[kind] || "green");
   $("challengeDot").hidden = store.get("challengeDay", 0) === today();
   $("chestDot").hidden = !chestReady();
   const left = starterLeft(); $("starterSide").hidden = !left; $("starterSideTime").textContent = clock(left);
@@ -1814,15 +1847,17 @@ function sagaMap(cur) {
   const ni = Math.min(cur - first, n - 1), [tx, ty] = pos[ni], left = tx > W / 2;
   const truckAt = `<g transform="translate(${left ? tx - 92 : tx + 34} ${ty + 22})">${truckSVG(0, 0, .15, "#4f8dff", "#ffc21f", ["#4f8dff", "#4f8dff", "#4f8dff"])}</g>`;
   for (let i = 0; i < n; i++) {
-    const lvl = first + i, [x, y] = pos[i], done = lvl < cur, now = lvl === cur, hard = isHard(lvl), r = now ? 27 : 20;
-    const fill = done ? "#3fcf55" : now ? (hard ? "#ff4d3d" : "#ffb21f") : hard ? "#b24a6a" : "#8f5be8";
-    const edge = done ? "#1f7f35" : now ? (hard ? "#9c1c12" : "#b5560a") : hard ? "#5a1f35" : "#4a22a0";
+    const lvl = first + i, [x, y] = pos[i], done = lvl < cur, now = lvl === cur, hard = isHard(lvl), boss = isBoss(lvl), bonus = isBonus(lvl), r = (now ? 27 : 20) + (boss ? 4 : 0);
+    const fill = done ? "#3fcf55" : boss ? (now ? "#9b4dff" : "#7a35d8") : bonus ? "#ffcf2e" : now ? (hard ? "#ff4d3d" : "#ffb21f") : hard ? "#b24a6a" : "#8f5be8";
+    const edge = done ? "#1f7f35" : boss ? "#3a1088" : bonus ? "#b5760a" : now ? (hard ? "#9c1c12" : "#b5560a") : hard ? "#5a1f35" : "#4a22a0";
     if (now) svg += `<circle cx="${x}" cy="${y}" r="${r + 10}" fill="rgba(255,255,255,.55)"><animate attributeName="r" values="${r + 7};${r + 13};${r + 7}" dur="1.6s" repeatCount="indefinite"/></circle>`;
     svg += `<circle cx="${x}" cy="${y + 4}" r="${r}" fill="${edge}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#fff" stroke-width="3"/>` +
       `<ellipse cx="${x}" cy="${y - r * .48}" rx="${r * .62}" ry="${r * .3}" fill="rgba(255,255,255,.4)"/>` +
       `<text x="${x}" y="${y + (now ? 9 : 7)}" text-anchor="middle" font-size="${now ? 26 : 19}" fill="#fff" stroke="${edge}" stroke-width="4" paint-order="stroke" style="font-family:var(--display)">${num(lvl)}</text>`;
     if (done) svg += `<g transform="translate(${x - 15} ${y + r - 2})" fill="#ffd23a" stroke="#b5760a" stroke-width="1"><use href="#i-star" width="10" height="10"/><use href="#i-star" x="10" y="2" width="10" height="10"/><use href="#i-star" x="20" width="10" height="10"/></g>`;
-    if (now) svg += `<path d="M${x - 9} ${y - r - 26} h18 l-9 13z" fill="#fff" stroke="#b5560a" stroke-width="2.5" stroke-linejoin="round"><animateTransform attributeName="transform" type="translate" values="0 0;0 5;0 0" dur="1s" repeatCount="indefinite"/></path>`;
+    if (!done && boss) svg += `<use href="#i-crown" x="${x - 13}" y="${y - r - 20}" width="26" height="26" fill="#ffd23a" stroke="#7a3d00" stroke-width="1.6"/>`;
+    if (!done && bonus) svg += `<g transform="translate(${x + r * .55} ${y - r * .75})"><circle r="9" fill="#ffd23a" stroke="#b5760a" stroke-width="2.5"/><circle r="4.5" fill="none" stroke="#e0a010" stroke-width="2"/><circle cx="-3" cy="-3" r="2" fill="#fff8c0"/></g>`;
+    if (now) svg += `<path d="M${x - 9} ${y - r - (boss ? 40 : 26)} h18 l-9 13z" fill="#fff" stroke="#b5560a" stroke-width="2.5" stroke-linejoin="round"><animateTransform attributeName="transform" type="translate" values="0 0;0 5;0 0" dur="1s" repeatCount="indefinite"/></path>`;
   }
   svg += truckAt;
   return svg + "</svg>";
@@ -1838,11 +1873,17 @@ function checkDaily() {
 function finishDaily(n) { store.set("dailyDay", today()); pendingDaily = 0; $("daily").hidden = true; addCoins(n); maybeStarter(); }
 
 // ===== Game flow =====
+// A "+5" coin label that floats up from a point on the board (board units).
+function coinPop(x, y, text) {
+  const r = cv.getBoundingClientRect(), el = document.createElement("div"); el.className = "coinpop"; el.textContent = text;
+  el.style.left = (r.left + sx(x) / dpr) + "px"; el.style.top = (r.top + sy(y) / dpr) + "px"; document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1100);
+}
 function toast(msg, ms = 1600) { const el = $("toast"); el.textContent = msg; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, ms); }
 function refresh() {
-  const hard = level > 0 && isHard(level);
-  $("level").textContent = level > 0 ? t(hard ? "hard_level" : "level", level) : t("challenge_level");
-  $("level").style.color = hard ? "#ff6b5e" : ""; $("level").style.fontSize = hard ? "22px" : "";
+  const hard = level > 0 && isHard(level), boss = level > 0 && isBoss(level), bonusLv = level > 0 && isBonus(level), special = hard || boss || bonusLv;
+  $("level").textContent = level > 0 ? t(boss ? "boss_level" : bonusLv ? "bonus_level" : hard ? "hard_level" : "level", level) : t("challenge_level");
+  $("level").style.color = boss ? "#c9a0ff" : bonusLv ? "#ffd23a" : hard ? "#ff6b5e" : ""; $("level").style.fontSize = special ? "22px" : "";
   $("trucks").textContent = t("trucks", game.shipped, game.queue.length);
   renderBar();
   $("coins").textContent = num(coins);
@@ -1850,6 +1891,7 @@ function refresh() {
 function start(n) {
   const data = n > 0 ? generate(n) : generateChallenge(today());
   if (n > 0 && isBelt(n)) data.belt = true, data.buffer += BELT_EXTRA;
+  if (n > 0 && isBonus(n)) data.noLose = true;
   level = n; game = new Game(data); game.slotPicker = nearestBeltSlot; history = []; bonus = 0; hintCol = -1; busy = false; flying = []; setCrane(false, true);
   // Free boosters for this level: one undo, plus win-streak rewards (3+ wins: Crane, 5+ wins: Magnet too).
   free = { undo: 1, slot: 0, crane: n > 0 && wstreak >= 3 ? 1 : 0, magnet: n > 0 && wstreak >= 5 ? 1 : 0, shuffle: 0 };
@@ -1867,22 +1909,26 @@ function start(n) {
   else if (n === LOCK_FROM) toast(t("lock_intro"), 4200);
   else if (n === BOMB_FROM) toast(t("bomb_intro"), 4600);
   else if (n === TARP_FROM) toast(t("tarp_intro"), 4600);
-  else if (free.crane) toast(t("streak_bonus", wstreak), 2400); else if (n > 0 && isHard(n)) toast(t("hard_start"));
+  else if (free.crane) toast(t("streak_bonus", wstreak), 2400); else if (n > 0 && isBoss(n)) toast(t("boss_start"), 3200);
+  else if (n > 0 && isBonus(n)) toast(t("bonus_start"), 3200); else if (n > 0 && isHard(n)) toast(t("hard_start"));
 }
 function afterMove() {
   refresh(); tutorialStep();
   if (game.status === "won") {
     sfx.win(); burstConfetti(); if (level === 1) store.set("tutDone", true); tutorialStep();
     if (level === 0) { store.set("challengeDay", today()); pendingWin = CHALLENGE_REWARD; }
-    else { store.set("level", level + 1); pendingWin = (10 + Math.floor(level / 2)) * (isHard(level) ? 2 : 1);
+    else { store.set("level", level + 1); const base = 10 + Math.floor(level / 2);
+      pendingWin = isBonus(level) ? base + BONUS_COINS_PER_TRUCK * game.shipped : base * (isBoss(level) ? 3 : isHard(level) ? 2 : 1);
+      $("winGift").hidden = !isBoss(level);
+      if (isBoss(level)) { inv.magnet = (inv.magnet || 0) + 1; store.set("inv", inv); $("winGift").lastChild.textContent = t("boss_gift"); }
       wstreak++; store.set("wstreak", wstreak);
       const gotStars = winStars(level); store.set("stars", stars() + gotStars); $("winStars").lastChild.textContent = t("win_stars", gotStars);
       rushRollover(); const gotRush = level >= RUSH_FROM ? rushPointsForWin(game.queue.length, wstreak) : 0;
       if (gotRush) { store.set("rushPts", rushPts() + gotRush); rushSync(); } $("winRush").hidden = !gotRush; $("winRush").lastChild.textContent = t("rush_win", gotRush);
-      const add = Math.min(PIGGY_MAX - piggy(), isHard(level) ? 40 : 20); store.set("piggy", piggy() + add);
+      const add = Math.min(PIGGY_MAX - piggy(), isBoss(level) ? 60 : isHard(level) ? 40 : 20); store.set("piggy", piggy() + add);
       $("winPiggy").lastChild.textContent = t("piggy_add", add); $("winPiggy").hidden = add <= 0; $("winStreak").lastChild.textContent = t("win_streak", wstreak); }
-    $("winStreak").hidden = $("winStars").hidden = level === 0; if (level === 0) $("winRush").hidden = true; if (level === 0) $("winPiggy").hidden = true;
-    $("winTitle").textContent = level > 0 ? t("win_title", level) : t("challenge_win"); countUp($("winReward"), pendingWin);
+    $("winStreak").hidden = $("winStars").hidden = level === 0; if (level === 0) $("winRush").hidden = true; if (level === 0) $("winPiggy").hidden = true; if (level === 0) $("winGift").hidden = true;
+    $("winTitle").textContent = level > 0 ? (isBoss(level) ? t("boss_win") : isBonus(level) ? t("bonus_win") : t("win_title", level)) : t("challenge_win"); countUp($("winReward"), pendingWin);
     busy = true; setTimeout(() => { busy = false; $("win").hidden = false; }, 800);
   }
   else if (game.status === "lost") { sfx.lose(); setCrane(false); buzz(80);
