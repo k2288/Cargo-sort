@@ -392,8 +392,24 @@ namespace CargoSort.Game
             }
         }
 
-        /// <summary>Buttons and titles: Lilita One in English, Vazirmatn in Persian.</summary>
-        public static Font DisplayFont => Loc.Persian ? UIFont : LogoFont;
+        private static Font persianDisplayFont;
+
+        /// <summary>
+        /// Baloo Bhaijaan 2 ExtraBold: the rounded, chunky Persian font for buttons and titles (the Persian match for
+        /// Lilita One). The file also carries the pre-joined letter characters that PersianShaper writes, mapped to
+        /// the font's own joined letter shapes (added with a script, since Unity's Text does not join letters).
+        /// </summary>
+        public static Font PersianDisplayFont
+        {
+            get
+            {
+                if (persianDisplayFont == null) persianDisplayFont = Resources.Load<Font>("Fonts/BalooBhaijaan2-ExtraBold");
+                return persianDisplayFont != null ? persianDisplayFont : UIFont;
+            }
+        }
+
+        /// <summary>Buttons and titles: Lilita One in English, Baloo Bhaijaan 2 in Persian.</summary>
+        public static Font DisplayFont => Loc.Persian ? PersianDisplayFont : LogoFont;
 
         /// <summary>A wheel with a hubcap.</summary>
         public static void DrawWheel(Transform parent, Vector2 pos, float diameter, int order)

@@ -98,8 +98,7 @@ namespace CargoSort.Game
             Stretch(pill.rectTransform);
             pill.rectTransform.offsetMin = new Vector2(8, 8);
             pill.rectTransform.offsetMax = new Vector2(-8, -8);
-            splashSub = MakeText(pill.rectTransform, "", 46, TextAnchor.MiddleCenter, Art.UIFont);
-            splashSub.fontStyle = FontStyle.Bold;
+            splashSub = MakeText(pill.rectTransform, "", 46, TextAnchor.MiddleCenter, Art.DisplayFont);
             Stretch(splashSub.rectTransform);
 
             // Loading bar: a little road with a truck driving along it
