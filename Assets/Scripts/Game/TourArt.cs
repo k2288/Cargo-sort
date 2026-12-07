@@ -343,6 +343,7 @@ namespace CargoSort.Game
             {
                 int x0 = Mathf.Max(0, Mathf.FloorToInt((minX - vx) / vw * w) - 1), x1 = Mathf.Min(w - 1, Mathf.CeilToInt((maxX - vx) / vw * w) + 1);
                 int y0 = Mathf.Max(0, Mathf.FloorToInt((minY - vy) / vh * h) - 1), y1 = Mathf.Min(h - 1, Mathf.CeilToInt((maxY - vy) / vh * h) + 1);
+                if (x0 > x1 || y0 > y1) return; // the shape lies outside the picture
                 // Pixel corners are shared with the neighbours, so test each corner once (one row at a time). When all four
                 // corners and the centre agree, the pixel is fully in or out; only edge pixels take 3 x 3 samples.
                 int cols = x1 - x0 + 2;

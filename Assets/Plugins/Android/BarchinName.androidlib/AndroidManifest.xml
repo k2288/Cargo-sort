@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gives the app its Persian name on phones set to Persian («بارچین»). The default name ("Barchin") is the
+     Product Name in Player Settings, which Unity writes to app_name. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.k2288.cargosort.appname" />

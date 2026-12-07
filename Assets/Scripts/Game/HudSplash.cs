@@ -16,7 +16,7 @@ namespace CargoSort.Game
 
         private GameObject splashPanel;
         private CanvasGroup splashGroup;
-        private Image splashSky, splashLand, splashTruck, splashMini;
+        private Image splashSky, splashLand, splashTruck, splashMini, splashLogo;
         private RectTransform splashFill, splashRays, splashBarIn;
         private Image[] splashDust;
         private Text splashTap, splashSub;
@@ -78,19 +78,11 @@ namespace CargoSort.Game
             Anchor(splashDust[1].rectTransform, bottom, Unit(64, 500), new Vector2(42, 42));
             splashTruck = Placed(root, TourArt.Truck(TruckRed, CabYellow, new[] { TruckRed, TruckRed, TruckRed }, 2), bottom, new Vector2(SplashTruckX, SplashTruckY), new Vector2(660, 427.5f));
 
-            // Logo and subtitle
-            var logo = MakeRect("Logo", root);
-            Anchor(logo, new Vector2(0.5f, 1), new Vector2(0, -430), new Vector2(940, 400));
-            logo.localRotation = Quaternion.Euler(0, 0, 3f);
-            var cargo = MakeText(logo, "CARGO", 230, TextAnchor.MiddleCenter, Art.LogoFont);
-            cargo.color = new Color32(0xFF, 0xD2, 0x3A, 0xFF);
-            AddOutline(cargo, new Color32(0x7A, 0x3D, 0x00, 0xFF), 9);
-            AddShadow(cargo, new Color32(0x7A, 0x3D, 0x00, 0xFF), 20);
-            Anchor(cargo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 90), new Vector2(940, 230));
-            var sort = MakeText(logo, "SORT", 190, TextAnchor.MiddleCenter, Art.LogoFont);
-            AddOutline(sort, new Color32(0x1B, 0x4A, 0xA3, 0xFF), 9);
-            AddShadow(sort, new Color32(0x1B, 0x4A, 0xA3, 0xFF), 20);
-            Anchor(sort.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -100), new Vector2(940, 200));
+            // Logo (chosen by language in ShowSplash) and subtitle
+            splashLogo = Img(root, null, Color.white, 0);
+            splashLogo.preserveAspect = true;
+            Anchor(splashLogo.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -420), new Vector2(980, 420));
+            splashLogo.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.25f);
 
             var pillEdge = Img(root, Art.Rounded, Color.white, 48);
             Anchor(pillEdge.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -712), new Vector2(560, 104));
@@ -175,6 +167,7 @@ namespace CargoSort.Game
             splashSky.sprite = TourArt.Sky3(shown);
             splashSky.color = Color.white;
             splashLand.sprite = TourArt.Land(shown, WorldTour.AllBuilt, 1.9f);
+            splashLogo.sprite = Art.Logo(Loc.Persian);
             splashSub.text = Loc.T("splash_sub");
             splashTap.text = Loc.T("tap_start");
             splashTap.gameObject.SetActive(false);

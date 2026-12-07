@@ -37,7 +37,7 @@ namespace CargoSort.EditorTools
 
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
-            PlayerSettings.productName = "Cargo Sort";
+            PlayerSettings.productName = "Barchin"; // «بارچین» on Persian phones: Plugins/Android/BarchinName.androidlib
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.k2288.cargosort");
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, "com.k2288.cargosort");

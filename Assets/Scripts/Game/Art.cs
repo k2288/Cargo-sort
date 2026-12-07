@@ -392,6 +392,19 @@ namespace CargoSort.Game
             }
         }
 
+        private static readonly Dictionary<string, Sprite> logos = new Dictionary<string, Sprite>();
+
+        /// <summary>The game's logo: «بارچین» in Persian, "BARCHIN" in English (Resources/Logo).</summary>
+        public static Sprite Logo(bool persian)
+        {
+            string name = persian ? "logo-fa" : "logo-en";
+            if (logos.TryGetValue(name, out var cached) && cached != null) return cached;
+            var tex = Resources.Load<Texture2D>("Logo/" + name);
+            var sprite = tex == null ? null : Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            logos[name] = sprite;
+            return sprite;
+        }
+
         private static Font persianDisplayFont;
 
         /// <summary>

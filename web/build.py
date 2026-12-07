@@ -30,14 +30,18 @@ assert src.count("</style>") >= 1 and src.rstrip().endswith("</script>")
 src = src.replace("</style>", CSS + "</style>", 1)
 i = src.rstrip().rfind("</script>")
 src = src[:i] + JS + src[i:]
-src = src.replace("<title>Cargo Sort</title>", "<title>Cargo Sort</title>\n<meta name=\"description\" content=\"Sort the cargo, load the trucks and travel the world.\">", 1)
+src = src.replace("<title>Barchin · بارچین</title>", "<title>Barchin · بارچین</title>\n<meta name=\"description\" content=\"Barchin: sort the cargo, load the trucks and travel the world.\">", 1)
 # App icon (180 px, embedded so the page is one file).
 import base64, io
 from PIL import Image
 im = Image.open(os.path.join(here, "..", "store-listing", "icon.png")).convert("RGB").resize((180, 180), Image.LANCZOS)
 buf = io.BytesIO(); im.save(buf, "PNG", optimize=True)
 uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
-src = src.replace("<title>Cargo Sort</title>", f'<title>Cargo Sort</title>\n<link rel="icon" href="{uri}">\n<link rel="apple-touch-icon" href="{uri}">', 1)
+src = src.replace("<title>Barchin · بارچین</title>", f'<title>Barchin · بارچین</title>\n<link rel="icon" href="{uri}">\n<link rel="apple-touch-icon" href="{uri}">', 1)
+# Logos (embedded too).
+for n in ("fa", "en"):
+    data = open(os.path.join(here, "..", "web-preview", f"logo-{n}.png"), "rb").read()
+    src = src.replace(f'"logo-{n}.png"', '"data:image/png;base64,' + base64.b64encode(data).decode() + '"')
 open(os.path.join(here, "index.html"), "w", encoding="utf-8").write(src)
 print("web/index.html written,", len(src), "bytes")
 
