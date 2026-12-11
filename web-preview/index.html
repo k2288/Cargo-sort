@@ -234,6 +234,8 @@ button.switch[aria-checked="true"]::after { inset-inline-start: 34px; }
 .ybld.ytap { animation: ytap .28s ease-out; }
 @keyframes ytap { 40% { transform: scale(1.06, .94); } 70% { transform: scale(.97, 1.03); } }
 .yfull { animation: blink 1s ease-in-out infinite; }
+.ybob { animation: ybob 2.4s ease-in-out infinite; }
+@keyframes ybob { 50% { transform: translateY(-4px); } }
 .ypatrol { animation: ypatrol 8.4s linear infinite; }
 @keyframes ypatrol { from { transform: translateX(-70px); } to { transform: translateX(400px); } }
 .ytruck { animation: ydrive 7s ease-in-out infinite; transform-box: fill-box; }
@@ -1339,7 +1341,11 @@ const STR = {
   depot_done: ["The depot is open again!", "انبار دوباره باز شد!"], depot_done_title: ["Grand reopening!", "بازگشایی بزرگ!"],
   letter_title: ["From Grandpa Davood", "از طرف بابابزرگ داوود"],
   stations: ["Stations", "ایستگاه‌ها"], y_office: ["Office {0}/{1}", "دفتر انبار {0}/{1}"], y_scale: ["Daily challenge", "چالش روزانه"],
-  y_build: ["Build {0}", "ساخت {0}"], y_road_empty: ["Build the loading dock to get trucks rolling", "اسکله رو بساز تا کامیون‌ها راه بیفتن"], soon_loti: ["Coming soon: play fetch with Loti!", "به زودی: بازی با لوتی!"], idle_title: ["Depot earnings", "درآمد انبار"], per_hour: ["{0}/hour", "{0} در ساعت"], cap_h: ["holds {0}h", "تا {0} ساعت"],
+  y_build: ["Build {0}", "ساخت {0}"],
+  cu_bakery: ["Bakery", "نانوایی"], cu_farm: ["Farm", "مزرعه"], cu_market: ["Market", "بازار"], cu_factory: ["Factory", "کارخانه"], cu_school: ["School", "مدرسه"],
+  order_title: ["Order: {0}", "سفارش {0}"], order_start: ["The {0} is waiting for its crates!", "{0} منتظر بارهاشه!"], order_done: ["{0} order delivered!", "سفارش {0} تحویل شد!"],
+  order_next: ["Next {0}", "بعدی {0}"],
+  st_open_orders: ["Orders from town! Tap a bubble above the yard to fill one.", "سفارش از شهر رسید! روی حباب‌های بالای انبار بزن."], y_road_empty: ["Build the loading dock to get trucks rolling", "اسکله رو بساز تا کامیون‌ها راه بیفتن"], soon_loti: ["Coming soon: play fetch with Loti!", "به زودی: بازی با لوتی!"], idle_title: ["Depot earnings", "درآمد انبار"], per_hour: ["{0}/hour", "{0} در ساعت"], cap_h: ["holds {0}h", "تا {0} ساعت"],
   collect: ["Collect", "برداشت"], max: ["MAX", "حداکثر"], lv: ["Lv {0}", "سطح {0}"], opens_at: ["Opens at level {0}", "از مرحله {0} باز می‌شود"],
   need_coins: ["Not enough coins - win levels to earn more", "سکه کافی نیست - مرحله ببر و سکه بگیر"],
   st_dock: ["Loading Dock", "اسکله بارگیری"], st_garage: ["Repair Garage", "تعمیرگاه"], st_fuel: ["Fuel Station", "پمپ بنزین"],
@@ -1586,6 +1592,8 @@ setInterval(() => {
   if ($("starterSideTime")) $("starterSideTime").textContent = clock(left);
   if ($("rushSideTime")) $("rushSideTime").textContent = dayClock(rushLeft()); if ($("rushEnds")) $("rushEnds").textContent = t("rush_ends", dayClock(rushLeft()));
   if (!left && !$("starterSide").hidden) { renderHome(); if (!$("shop").hidden) renderShop(); }
+  if (screen === "home" && refillOrders()) renderHome();
+  document.querySelectorAll("[data-order-wait]").forEach(el => el.textContent = t("order_next", mmss(Math.max(0, store.get("orderNext", 0) - Date.now()))));
   if (screen === "home") { renderIdle(); const bt = document.querySelector('[data-go="collect"] text'); if (bt) bt.textContent = num(Math.floor(idleBank())); }
   store.set("seenT", Date.now());
 }, 1000);
@@ -1780,6 +1788,77 @@ function maybeAway() {
   const n = Math.floor(idleBank()); if (n < 5) return;
   $("awayAmt").textContent = "+" + num(n); $("awayText").textContent = t("away_text", awayClock(Math.min(away, IDLE_CAP_H * 3600000))); $("away").hidden = false;
 }
+// ===== Town orders =====
+// Customers from town post orders above the yard (3 slots, a new one every 20 minutes). Each order is a
+// puzzle at about your current difficulty; filling it pays ~2.5x a level's coins. It doesn't move the
+// level forward, so orders are the replayable side of the game. They open at level 8.
+const ORDERS_FROM = 8, ORDER_SLOTS = 3, ORDER_EVERY = 20 * 60000;
+const CUSTOMERS = [
+  { key: "bakery", color: "#ff9a52" }, { key: "farm", color: "#5fcf55" },
+  { key: "market", color: "#ff5a8a" }, { key: "factory", color: "#8f9bb8" }, { key: "school", color: "#ffc21f" },
+];
+let curOrder = null;
+const ordersOpen = () => Math.max(1, store.get("level", 1)) >= ORDERS_FROM;
+function orderLevelData(o) { return generate(o.lv, difficulty(o.lv), o.seed); }
+function makeOrder() {
+  const cur = Math.max(1, store.get("level", 1)), seed = (Math.random() * 1e9) | 0, r = rng(seed);
+  const lv = Math.max(4, cur - 3 + Math.floor(r() * 4)), cust = CUSTOMERS[Math.floor(r() * CUSTOMERS.length)].key;
+  const o = { id: seed, cust, lv: Math.min(lv, cur), seed };
+  const counts = {}; orderLevelData(o).trucks.forEach(c => counts[c] = (counts[c] || 0) + 1);
+  o.need = Object.entries(counts).map(([c, n]) => [+c, n]).sort((a, b) => b[1] - a[1]);
+  o.reward = Math.round((10 + Math.floor(o.lv / 2)) * 2.5 / 5) * 5;
+  return o;
+}
+// Fills empty slots: all at once the first time, then one per ORDER_EVERY. Returns true if anything changed.
+function refillOrders() {
+  if (!ordersOpen()) return false;
+  let list = store.get("orders", null), next = store.get("orderNext", 0), changed = false;
+  if (!list) { list = Array.from({ length: ORDER_SLOTS }, makeOrder); store.set("orders", list); store.set("orderNext", Date.now() + ORDER_EVERY); return true; }
+  while (list.some(o => !o) && Date.now() >= next) { list[list.indexOf(null)] = makeOrder(); next += ORDER_EVERY; changed = true; }
+  if (!list.some(o => !o)) next = Math.max(next, Date.now()); // the clock only runs while a slot is empty
+  if (changed || next !== store.get("orderNext", 0)) { store.set("orders", list); store.set("orderNext", list.some(o => !o) && next <= Date.now() ? Date.now() + ORDER_EVERY : next); }
+  return changed;
+}
+function playOrder(i) {
+  const o = (store.get("orders", []) || [])[i]; if (!o) return;
+  setScreen("game"); start(0, o); toast(t("order_start", t("cu_" + o.cust)), 2600);
+}
+function fillOrder() {
+  const list = store.get("orders", []), i = list.findIndex(o => o && o.id === curOrder.id);
+  if (i >= 0) { list[i] = null; store.set("orders", list); if (!list.some((o, k) => !o && k !== i)) store.set("orderNext", Date.now() + ORDER_EVERY); }
+  store.set("ordersDone", store.get("ordersDone", 0) + 1);
+}
+function custIcon(key, x, y, k = 1) {
+  const c = CUSTOMERS.find(q => q.key === key).color;
+  const shape = { bakery: `<path d="M-9 2 Q-9 -8 0 -8 Q9 -8 9 2 Z" fill="#f2c27a" stroke="${INK}" stroke-width="1.6"/><path d="M-4 -6 v6 M0 -7 v7 M4 -6 v6" stroke="#b5760a" stroke-width="1.4"/>`,
+    farm: `<path d="M-9 4 V-3 L0 -10 L9 -3 V4 Z" fill="#e85b5b" stroke="${INK}" stroke-width="1.6"/><rect x="-3" y="-2" width="6" height="6" fill="#fff"/>`,
+    market: `<rect x="-9" y="-5" width="18" height="9" rx="1.5" fill="#fff" stroke="${INK}" stroke-width="1.6"/><path d="M-10 -5 h20 l-2 -4 h-16 Z" fill="#ff5a8a" stroke="${INK}" stroke-width="1.4"/>`,
+    factory: `<path d="M-9 4 V-4 L-3 -1 V-4 L3 -1 V-9 H8 V4 Z" fill="#cfd6e6" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`,
+    school: `<path d="M-9 4 V-3 L0 -8 L9 -3 V4 Z" fill="#ffd96a" stroke="${INK}" stroke-width="1.6"/><path d="M0 -8 V-13 l5 2 -5 2" fill="#e85b5b" stroke="${INK}" stroke-width="1"/>` }[key];
+  return `<g transform="translate(${x} ${y}) scale(${k})"><circle r="13" fill="${c}" opacity=".35"/>${shape}</g>`;
+}
+function ordersSVG() {
+  if (!ordersOpen()) return "";
+  const list = store.get("orders", []) || [], xs = [64, 180, 296], y = 120;
+  return list.map((o, i) => {
+    const x = xs[i];
+    if (!o) {
+      const left = Math.max(0, store.get("orderNext", 0) - Date.now());
+      return `<g opacity=".75"><rect x="${x - 46}" y="${y + 6}" width="92" height="40" rx="12" fill="rgba(255,255,255,.3)" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/>
+        <text data-order-wait x="${x}" y="${y + 27}" text-anchor="middle" font-size="12" fill="#fff" stroke="rgba(43,17,112,.6)" stroke-width="2.5" paint-order="stroke" style="font-family:var(--display)">${t("order_next", mmss(left))}</text></g>`;
+    }
+    const tx = (x0, y0, txt, fs, fill = INK) => `<text x="${x0}" y="${y0}" text-anchor="middle" font-size="${fs}" fill="${fill}" style="font-family:var(--display)">${txt}</text>`;
+    const shown = o.need.slice(0, 3), x0 = x - (o.need.length > 3 ? 40 : shown.length < 3 ? 16 : 30);
+    const chips = shown.map(([c, n], k) => `<g transform="translate(${x0 + k * 28} ${y + 33})">${crateSVG(-6, -6, 12, COLORS[c])}</g>${tx(x0 + k * 28 + 13, y + 49, "×" + num(n), 10)}`).join("") +
+      (o.need.length > 3 ? tx(x + 41, y + 41, "+" + num(o.need.length - 3), 11) : "");
+    return `<g class="ybld ybob" data-go="order-${i}" style="animation-delay:${-i * .7}s">
+      <path d="M${x - 52} ${y + 6} q0 -6 6 -6 h92 q6 0 6 6 v48 q0 6 -6 6 h-40 l-6 8 l-6 -8 h-40 q-6 0 -6 -6 Z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+      ${custIcon(o.cust, x - 38, y + 14, .75)}${tx(x - 6, y + 19, t("cu_" + o.cust), 11.5)}
+      <circle cx="${x + 26}" cy="${y + 14}" r="7.5" fill="#ffd23a" stroke="#b5760a" stroke-width="2"/>${tx(x + 42, y + 18.5, num(o.reward), 11, "#8a4a00")}
+      <line x1="${x - 44}" y1="${y + 25}" x2="${x + 44}" y2="${y + 25}" stroke="#e6e0f5" stroke-width="1.5"/>${chips}</g>`;
+  }).join("");
+}
+function mmss(ms) { const x = Math.ceil(ms / 1000); return num(String(Math.floor(x / 60)).padStart(2, "0")) + ":" + num(String(x % 60).padStart(2, "0")); }
 function awayClock(ms) { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? (m % 60 ? t("hm", h, m % 60) : t("h_only", h)) : t("m_only", m); }
 function shadeOf(code, color) { return code === "d" ? shade(color, 0.28) : code === "l" ? tint(color, 0.6) : code === "w" ? "#ffd75e" : color; }
 // One landmark as SVG, standing on the ground at (x, ground), scale s. Not built = a faint silhouette.
@@ -2068,7 +2147,8 @@ function yardSVG(cur) {
     <line x1="0" y1="628" x2="${W}" y2="628" stroke="#ffd84a" stroke-width="3" stroke-dasharray="16 14"/>` +
     running.map((st, i) => `<g class="ypatrol" style="animation-delay:${-i * 2.8}s"><g transform="translate(0 ${i % 2 ? 646 : 626}) scale(.13)">${truckSVG(0, 0, 1, cols[i][0], cols[i][1], [st.color, st.color])}</g></g>`).join("") +
     (running.length ? "" : `<text x="180" y="618" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.7)" style="font-family:var(--display)">${t("y_road_empty")}</text>`);
-  return `<svg viewBox="0 24 ${W} ${H - 24}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="${t("depot_title")}">${sky}${lot}${road}${fence}${gate}${traffic}${office}${scale}${dog}${lamps}${dock}${bubble}${mail}${fork}${tires}${garage}${shop}${fuel}</svg>`;
+  refillOrders();
+  return `<svg viewBox="0 24 ${W} ${H - 24}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="${t("depot_title")}">${sky}${lot}${road}${fence}${gate}${traffic}${office}${scale}${dog}${lamps}${dock}${bubble}${mail}${fork}${tires}${garage}${shop}${fuel}${ordersSVG()}</svg>`;
 }
 function yardTap(go) {
   if (go === "play") return $("playBtn").click();
@@ -2077,6 +2157,7 @@ function yardTap(go) {
   if (go === "shop") return openShop();
   if (go === "gift") return openChest();
   if (go === "collect") return idleCollect();
+  if (go.startsWith("order-")) return playOrder(+go.slice(6));
   if (go === "loti") { sfx.coins?.(); return toast(t("soon_loti"), 2600); }
   if (go.startsWith("st-")) { const st = STATIONS.find(x => "st-" + x.key === go); if (!stOpen(st)) return toast(t("opens_at", st.unlock)); return openTour(); }
 }
@@ -2139,14 +2220,15 @@ function coinPop(x, y, text) {
 function toast(msg, ms = 1600) { const el = $("toast"); el.textContent = msg; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, ms); }
 function refresh() {
   const hard = level > 0 && isHard(level), boss = level > 0 && isBoss(level), bonusLv = level > 0 && isBonus(level), special = hard || boss || bonusLv;
-  $("level").textContent = level > 0 ? t(boss ? "boss_level" : bonusLv ? "bonus_level" : hard ? "hard_level" : "level", level) : t("challenge_level");
+  $("level").textContent = level > 0 ? t(boss ? "boss_level" : bonusLv ? "bonus_level" : hard ? "hard_level" : "level", level) : curOrder ? t("order_title", t("cu_" + curOrder.cust)) : t("challenge_level");
   $("level").style.color = boss ? "#c9a0ff" : bonusLv ? "#ffd23a" : hard ? "#ff6b5e" : ""; $("level").style.fontSize = special ? "22px" : "";
   $("trucks").textContent = t("trucks", game.shipped, game.queue.length);
   renderBar();
   $("coins").textContent = num(coins);
 }
-function start(n) {
-  const data = n > 0 ? generate(n) : generateChallenge(today());
+function start(n, order = null) {
+  curOrder = n === 0 ? order : null;
+  const data = n > 0 ? generate(n) : order ? orderLevelData(order) : generateChallenge(today());
   if (n > 0 && isBelt(n)) data.belt = true, data.buffer += BELT_EXTRA;
   if (n > 0 && isBonus(n)) data.noLose = true;
   level = n; game = new Game(data); game.slotPicker = nearestBeltSlot; history = []; bonus = 0; hintCol = -1; busy = false; flying = []; setCrane(false, true);
@@ -2173,20 +2255,22 @@ function afterMove() {
   refresh(); tutorialStep();
   if (game.status === "won") {
     sfx.win(); burstConfetti(); if (level === 1) store.set("tutDone", true); tutorialStep();
-    if (level === 0) { store.set("challengeDay", today()); pendingWin = CHALLENGE_REWARD; }
+    if (level === 0 && curOrder) { pendingWin = curOrder.reward; fillOrder(); }
+    else if (level === 0) { store.set("challengeDay", today()); pendingWin = CHALLENGE_REWARD; }
     else { store.set("level", level + 1); const base = 10 + Math.floor(level / 2);
       pendingWin = isBonus(level) ? base + BONUS_COINS_PER_TRUCK * game.shipped : base * (isBoss(level) ? 3 : isHard(level) ? 2 : 1);
       $("winGift").hidden = !isBoss(level);
       if (isBoss(level)) { inv.magnet = (inv.magnet || 0) + 1; store.set("inv", inv); $("winGift").lastChild.textContent = t("boss_gift"); }
       wstreak++; store.set("wstreak", wstreak);
       const opened = STATIONS.find(st => st.unlock === level + 1); if (opened) store.set("stNew", opened.key);
+      if (level + 1 === ORDERS_FROM) store.set("stNew", "orders");
       const gotStars = winStars(level); store.set("stars", stars() + gotStars); $("winStars").lastChild.textContent = t("win_stars", gotStars);
       rushRollover(); const gotRush = level >= RUSH_FROM ? rushPointsForWin(game.queue.length, wstreak) : 0;
       if (gotRush) { store.set("rushPts", rushPts() + gotRush); rushSync(); } $("winRush").hidden = !gotRush; $("winRush").lastChild.textContent = t("rush_win", gotRush);
       const add = Math.min(PIGGY_MAX - piggy(), isBoss(level) ? 60 : isHard(level) ? 40 : 20); store.set("piggy", piggy() + add);
       $("winPiggy").lastChild.textContent = t("piggy_add", add); $("winPiggy").hidden = add <= 0; $("winStreak").lastChild.textContent = t("win_streak", wstreak); }
     $("winStreak").hidden = $("winStars").hidden = level === 0; if (level === 0) $("winRush").hidden = true; if (level === 0) $("winPiggy").hidden = true; if (level === 0) $("winGift").hidden = true;
-    $("winTitle").textContent = level > 0 ? (isBoss(level) ? t("boss_win") : isBonus(level) ? t("bonus_win") : t("win_title", level)) : t("challenge_win"); countUp($("winReward"), pendingWin);
+    $("winTitle").textContent = level > 0 ? (isBoss(level) ? t("boss_win") : isBonus(level) ? t("bonus_win") : t("win_title", level)) : curOrder ? t("order_done", t("cu_" + curOrder.cust)) : t("challenge_win"); countUp($("winReward"), pendingWin);
     busy = true; setTimeout(() => { busy = false; $("win").hidden = false; }, 800);
   }
   else if (game.status === "lost") { sfx.lose(); setCrane(false); buzz(80);
@@ -2270,7 +2354,7 @@ $("revive").onclick = () => rewarded(() => {
   if (game.exploded) { game.extendBombs(5); view = cloneView(game); refresh(); } else addSlot();
   $("lose").hidden = true; });
 function breakStreak() { if (level > 0 && wstreak) { wstreak = 0; store.set("wstreak", 0); } }
-$("retry").onclick = () => { breakStreak(); start(level); };
+$("retry").onclick = () => { breakStreak(); start(level, curOrder); };
 function finishWin(n, allowAd) {
   addCoins(n); pendingWin = 0; $("win").hidden = true;
   if (level === 0) { start(Math.max(1, store.get("level", 1))); return setScreen("home"); }
