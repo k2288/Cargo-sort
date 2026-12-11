@@ -228,6 +228,13 @@ button.switch[aria-checked="true"]::after { inset-inline-start: 34px; }
 .citycard span { color: var(--muted); font-weight: 800; font-size: 13px; }
 .offer .art.lm { background: none; }
 .offer.built { opacity: .75; }
+.idlechip { display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; border-radius: 999px; background: rgba(0,0,0,.4); color: #fff; border: 0; font: inherit; position: relative; z-index: 3; box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
+.idlechip .coin { width: 22px; height: 22px; } .idlechip b { font-family: var(--display); font-weight: 400; font-size: 20px; min-width: 34px; text-align: start; }
+.idlechip small { font-size: 11px; opacity: .8; } .idlechip .get { background: linear-gradient(#ffd23a, #f0a020); color: #6a3a00; border-radius: 999px; padding: 4px 10px; font-weight: 800; font-size: 13px; }
+.idlechip.full .get { animation: blink 1s ease-in-out infinite; }
+.idlebox { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 16px; background: rgba(255,210,58,.16); border: 2px solid rgba(255,210,58,.5); }
+.idlebox b { display: block; font-family: var(--display); font-weight: 400; font-size: 18px; } .idlebox span { font-size: 12px; opacity: .85; }
+.lvtag { font-family: var(--body); font-size: 12px; background: rgba(255,255,255,.2); border-radius: 8px; padding: 1px 6px; vertical-align: 3px; }
 button.mk { display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; min-width: 74px; }
 button.mk .ic { width: 18px; height: 18px; flex: none; }
 .stamps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -430,6 +437,7 @@ body[data-skin="saga"] .play.gold { --c1: #86e874; --c2: #35b84a; --edge: #1d7a3
   <div class="home" id="home">
     <div class="logo"><span>CARGO</span><span>SORT</span></div>
     <button class="citybar" id="cityBar"><div class="sky" id="cityBarSky"></div><div><b id="cityBarName"></b><div class="meter"><i id="cityBarMeter"></i></div></div><span class="starchip"><svg class="ic"><use href="#i-star"/></svg><span id="cityBarStars">0</span></span><i class="dot" id="cityDot" hidden></i></button>
+    <button class="idlechip" id="idleChip" hidden><span class="coin"></span><b id="idleAmt">0</b><small id="idleRate"></small><span class="get" data-t="collect">Collect</span></button>
     <div class="path" id="path"></div>
     <div class="side s1">
       <div class="sbtn"><button class="blue" id="tourHome" aria-label="Depot"><svg class="ic"><use href="#i-paw"/></svg><i class="dot" id="tourDot" hidden></i></button><span class="bname" data-t="tour_short">Depot</span></div>
@@ -462,6 +470,10 @@ body[data-skin="saga"] .play.gold { --c1: #86e874; --c2: #35b84a; --edge: #1d7a3
 <div class="overlay" id="letter" hidden><div class="card"><h2 data-t="letter_title">From Grandpa Davood</h2>
   <p id="letterBody" style="text-align:center;line-height:1.6"></p>
   <button id="letterOk" data-t="letter_ok">Let's get started</button></div></div>
+<div class="overlay" id="away" hidden><div class="card"><h2 data-t="away_title">While you were away</h2>
+  <p id="awayText" style="text-align:center;line-height:1.6"></p><p class="reward"><span class="coin big"></span><span id="awayAmt">+0</span></p>
+  <button class="ad" id="away2"><span data-t="claim_x2">Claim x2</span><small data-t="watch_ad">WATCH AD</small></button>
+  <button id="awayClaim" data-t="claim">Claim</button></div></div>
 <div class="overlay" id="daily" hidden><div class="card"><h2 id="dailyTitle">Daily gift</h2><p class="reward"><span class="coin big"></span><span id="dailyReward">+20</span></p>
   <button class="ad" id="claim2"><span data-t="claim_x2">Claim x2</span><small data-t="watch_ad">WATCH AD</small></button>
   <button id="claimDaily" data-t="claim">Claim</button><p class="hint" data-t="daily_hint">Come back tomorrow for a bigger gift!</p></div></div>
@@ -1316,6 +1328,20 @@ const STR = {
   depot_title: ["Grandpa's Depot", "انبار بابابزرگ"], depot_progress: ["{0} of {1} built", "{0} از {1} ساخته شد"], depot_items: ["Depot", "انبار"],
   depot_done: ["The depot is open again!", "انبار دوباره باز شد!"], depot_done_title: ["Grand reopening!", "بازگشایی بزرگ!"],
   letter_title: ["From Grandpa Davood", "از طرف بابابزرگ داوود"],
+  stations: ["Stations", "ایستگاه‌ها"], idle_title: ["Depot earnings", "درآمد انبار"], per_hour: ["{0}/hour", "{0} در ساعت"], cap_h: ["holds {0}h", "تا {0} ساعت"],
+  collect: ["Collect", "برداشت"], max: ["MAX", "حداکثر"], lv: ["Lv {0}", "سطح {0}"], opens_at: ["Opens at level {0}", "از مرحله {0} باز می‌شود"],
+  need_coins: ["Not enough coins - win levels to earn more", "سکه کافی نیست - مرحله ببر و سکه بگیر"],
+  st_dock: ["Loading Dock", "اسکله بارگیری"], st_garage: ["Repair Garage", "تعمیرگاه"], st_fuel: ["Fuel Station", "پمپ بنزین"],
+  st_desc_dock: ["Trucks run deliveries while you're away", "وقتی نیستی کامیون‌ها بار می‌برند"], st_desc_garage: ["Fixed-up trucks earn more", "کامیون‌های تعمیرشده بیشتر درآمد دارند"],
+  st_desc_fuel: ["Full tanks, longer routes", "باک پر، مسیرهای طولانی‌تر"],
+  st_built_dock: ["The loading dock is open! Trucks earn coins even while you're away.", "اسکله باز شد! کامیون‌ها حتی وقتی نیستی سکه درمیارن."],
+  st_built_garage: ["Grandpa's old garage works again!", "تعمیرگاه قدیمی بابابزرگ دوباره راه افتاد!"], st_built_fuel: ["The fuel station is pumping!", "پمپ بنزین راه افتاد!"],
+  st_up: ["{0} upgraded to level {1}!", "{0} به سطح {1} رسید!"],
+  st_open_dock: ["Loti found Grandpa's old loading dock! Open it in the Depot.", "لوتی اسکله قدیمی بابابزرگ رو پیدا کرد! از انبار بازش کن."],
+  st_open_garage: ["The old repair garage can be opened now - check the Depot!", "تعمیرگاه قدیمی حالا باز می‌شه - به انبار سر بزن!"],
+  st_open_fuel: ["A fuel station is ready to build in the Depot!", "پمپ بنزین آماده ساخته‌شدن در انباره!"],
+  away_title: ["While you were away", "وقتی نبودی"], away_text: ["Loti watched the depot for {0}. The trucks earned:", "لوتی {0} مراقب انبار بود. کامیون‌ها درآوردند:"],
+  hm: ["{0}h {1}m", "{0} ساعت و {1} دقیقه"], m_only: ["{0} min", "{0} دقیقه"], h_only: ["{0}h", "{0} ساعت"],
   letter_body: ["To you, my grandchild — I'm leaving you the old depot. Loti is still there waiting. Help us bring it back to life, one star at a time.",
                 "برای تو، نوه‌ام — این انبار قدیمی رو بهت می‌سپارم. لوتی هنوز اونجاست و منتظره. کمک کن ستاره به ستاره دوباره آبادش کنیم."],
   letter_ok: ["Let's get started", "بزن بریم"],
@@ -1408,7 +1434,7 @@ const THEMES = [
 let lang = store.get("lang", "fa");
 const fa = () => lang === "fa";
 const num = n => fa() ? Number(n).toLocaleString("fa-IR", { useGrouping: false }) : String(n);
-function t(key, ...args) { const pair = STR[key]; if (!pair) return key; return pair[fa() ? 1 : 0].replace(/\{(\d)\}/g, (_, i) => num(args[+i])); }
+function t(key, ...args) { const pair = STR[key]; if (!pair) return key; return pair[fa() ? 1 : 0].replace(/\{(\d)\}/g, (_, i) => typeof args[+i] === "string" ? args[+i] : num(args[+i])); }
 const SAGA_THEME = { key: "theme_night", price: 0, bg: "#58b4f2", ground: "#b9814c", slot: "#3b78ad", bed: "#55648a" };
 function theme() { const i = Math.min(store.get("theme", 0), THEMES.length - 1); return i === 0 && document.body.dataset.skin === "saga" ? SAGA_THEME : THEMES[i]; }
 const owns = i => i === 0 || store.get("owned" + i, false);
@@ -1549,6 +1575,7 @@ setInterval(() => {
   if ($("starterSideTime")) $("starterSideTime").textContent = clock(left);
   if ($("rushSideTime")) $("rushSideTime").textContent = dayClock(rushLeft()); if ($("rushEnds")) $("rushEnds").textContent = t("rush_ends", dayClock(rushLeft()));
   if (!left && !$("starterSide").hidden) { renderHome(); if (!$("shop").hidden) renderShop(); }
+  if (screen === "home") renderIdle(); store.set("seenT", Date.now());
 }, 1000);
 
 // ===== Rush Week (weekly event): points from wins, a reward track, and a group of 30 =====
@@ -1684,6 +1711,64 @@ const winStars = lv => lv > 0 ? (isBoss(lv) ? 3 : isHard(lv) ? 2 : 1) : 0;
 const stars = () => store.get("stars", 0), depotBuilt = () => store.get("depotBuilt", 0);
 const isBuilt = (mask, i) => (mask >> i & 1) === 1;
 function canBuildAny() { const b = depotBuilt(); return DEPOT.marks.some((_, i) => !isBuilt(b, i) && stars() >= depotCost(i)); }
+
+// ===== Idle stations =====
+// Stations earn coins while you're away. Puzzles stay the fastest way to grow: one early win (~16 coins)
+// is worth ~25 min of a level-1 loading dock. The first station opens at level 12, then one every ~14 levels.
+const STATIONS = [
+  { key: "dock",   unlock: 12, rate: 40,  cost: 60,  color: "#4f8dff" },
+  { key: "garage", unlock: 26, rate: 75,  cost: 220, color: "#ff8a3a" },
+  { key: "fuel",   unlock: 40, rate: 130, cost: 600, color: "#5fcf55" },
+];
+const STATION_MAX = 10, IDLE_CAP_H = 3;
+const stLevel = k => store.get("st_" + k, 0);
+const stRate = (st, L) => L <= 0 ? 0 : Math.round(st.rate * L * (1 + 0.15 * (L - 1)));     // coins per hour
+const stCost = (st, L) => Math.round(st.cost * Math.pow(1.7, L));                           // coins to go from L to L+1
+const stOpen = st => Math.max(1, store.get("level", 1)) >= st.unlock;
+const idleRate = () => STATIONS.reduce((a, st) => a + stRate(st, stLevel(st.key)), 0);
+// Coins waiting to be collected: what was banked at the last change plus what came in since, up to the cap.
+function idleBank() {
+  const r = idleRate(); if (!r) return 0;
+  const t0 = store.get("idleT", Date.now()), acc = store.get("idleAcc", 0), cap = r * IDLE_CAP_H;
+  return Math.min(cap, acc + (Date.now() - t0) / 3600000 * r);
+}
+function idleSettle() { store.set("idleAcc", idleBank()); store.set("idleT", Date.now()); }
+function idleCollect(mult = 1) {
+  const n = Math.floor(idleBank() * mult); store.set("idleAcc", 0); store.set("idleT", Date.now());
+  if (n > 0) addCoins(n); renderIdle();
+}
+function upgradeStation(i) {
+  const st = STATIONS[i], L = stLevel(st.key), c = stCost(st, L);
+  if (!stOpen(st) || L >= STATION_MAX) return;
+  if (coins < c) return toast(t("need_coins"));
+  idleSettle(); if (!idleRate()) store.set("idleT", Date.now());
+  coins -= c; store.set("coins", coins); store.set("st_" + st.key, L + 1);
+  sfx.win(); refresh(); renderTour(); renderHome();
+  toast(t(L === 0 ? "st_built_" + st.key : "st_up", t("st_" + st.key), L + 1), 3000);
+}
+function stationSVG(st, on) {
+  const c = on ? st.color : "#9a93b8";
+  return `<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="${on ? "#ffe9c7" : "#d8d3ea"}"/><rect x="-5" y="46" width="70" height="14" fill="rgba(20,30,50,.35)"/>` +
+    (st.key === "dock" ? `<rect x="6" y="20" width="48" height="26" rx="3" fill="${c}"/><rect x="10" y="26" width="18" height="20" fill="rgba(0,0,0,.25)"/>${crateSVG(32, 30, 12, "#ffc21f")}${crateSVG(38, 18, 12, "#ff5a5a")}`
+    : st.key === "garage" ? `<path d="M6 46 V24 L30 10 L54 24 V46 Z" fill="${c}"/><rect x="16" y="28" width="28" height="18" fill="#3a3550"/><rect x="16" y="31" width="28" height="2" fill="#5c5470"/><rect x="16" y="36" width="28" height="2" fill="#5c5470"/><rect x="16" y="41" width="28" height="2" fill="#5c5470"/>`
+    : `<rect x="8" y="16" width="44" height="6" rx="2" fill="${c}"/><rect x="12" y="22" width="4" height="24" fill="#5c5470"/><rect x="44" y="22" width="4" height="24" fill="#5c5470"/><rect x="24" y="28" width="12" height="18" rx="2" fill="#ff5a5a"/><rect x="26" y="31" width="8" height="5" fill="#bfe9ff"/>`) +
+    (on ? "" : `<use href="#i-lock" x="20" y="16" width="20" height="20" fill="#fff"/>`) + `</svg>`;
+}
+function renderIdle() {
+  const r = idleRate(), chip = $("idleChip"); if (!chip) return;
+  chip.hidden = !r; if (!r) return;
+  $("idleAmt").textContent = num(Math.floor(idleBank()));
+  $("idleRate").textContent = t("per_hour", r);
+  chip.classList.toggle("full", idleBank() >= r * IDLE_CAP_H - 0.5);
+}
+// "While you were away": shown when coming back after 10+ minutes with something to collect.
+function maybeAway() {
+  const r = idleRate(), away = Date.now() - store.get("seenT", Date.now()); store.set("seenT", Date.now());
+  if (!r || away < 10 * 60000 || !$("letter").hidden || !$("daily").hidden) return;
+  const n = Math.floor(idleBank()); if (n < 5) return;
+  $("awayAmt").textContent = "+" + num(n); $("awayText").textContent = t("away_text", awayClock(Math.min(away, IDLE_CAP_H * 3600000))); $("away").hidden = false;
+}
+function awayClock(ms) { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? (m % 60 ? t("hm", h, m % 60) : t("h_only", h)) : t("m_only", m); }
 function shadeOf(code, color) { return code === "d" ? shade(color, 0.28) : code === "l" ? tint(color, 0.6) : code === "w" ? "#ffd75e" : color; }
 // One landmark as SVG, standing on the ground at (x, ground), scale s. Not built = a faint silhouette.
 function landmarkSVG(type, color, x, ground, s, built) {
@@ -1782,6 +1867,16 @@ function renderTour() {
   $("tourStars").textContent = num(st);
   let h = `<div class="citycard"><div class="sky">${depotSceneSVG(b)}</div><div class="info"><div><b>${t("depot_title")}</b><span>${t("depot_progress", done, total)}</span></div>
     <div class="meter"><i style="width:${done / total * 100}%"></i></div></div></div>`;
+  h += `<div class="sect">${t("stations")}</div>`;
+  if (idleRate()) h += `<div class="idlebox"><div><b>${t("idle_title")}</b><span>${t("per_hour", idleRate())} · ${t("cap_h", IDLE_CAP_H)}</span></div><button class="small green" id="idleCollect2"><span class="coin" style="width:18px;height:18px"></span>${num(Math.floor(idleBank()))}</button></div>`;
+  h += STATIONS.map((st, i) => {
+    const L = stLevel(st.key), open = stOpen(st), max = L >= STATION_MAX, c = stCost(st, L);
+    const btn = !open ? `<button class="small quiet mk" disabled><svg class="ic"><use href="#i-lock"/></svg>${t("level", st.unlock)}</button>`
+      : max ? `<button class="small green mk" disabled>${t("max")}</button>`
+      : `<button class="small mk ${coins >= c ? "green" : "quiet"}" data-st="${i}"><span class="coin" style="width:16px;height:16px"></span>${num(c)}</button>`;
+    const info = !open ? t("opens_at", st.unlock) : L ? `${t("lv", L)} · ${t("per_hour", stRate(st, L))} → ${num(stRate(st, L + 1))}` : t("st_desc_" + st.key);
+    return `<div class="offer${open ? "" : " built"}"><div class="art lm">${stationSVG(st, open)}</div><div><b>${t("st_" + st.key)}${L ? ` <small class="lvtag">${t("lv", L)}</small>` : ""}</b><span>${info}</span></div>${btn}</div>`;
+  }).join("");
   h += `<div class="sect">${t("depot_items")}</div>`;
   h += DEPOT.marks.map(([, , key], i) => {
     const own = isBuilt(b, i), cost = depotCost(i), ok = st >= cost;
@@ -1807,7 +1902,7 @@ function renderCityBar() {
   $("cityBarName").textContent = t("depot_title");
   $("cityBarMeter").style.width = (done / total * 100) + "%";
   $("cityBarStars").textContent = num(stars());
-  $("cityDot").hidden = $("tourDot").hidden = !canBuildAny();
+  $("cityDot").hidden = $("tourDot").hidden = !canBuildAny() && !STATIONS.some(st => stOpen(st) && stLevel(st.key) < STATION_MAX && coins >= stCost(st, stLevel(st.key)));
 }
 
 // ===== Home screen =====
@@ -1816,7 +1911,8 @@ function setScreen(s) {
   screen = s; const home = s === "home"; document.body.dataset.screen = s;
   $("home").hidden = !home; $("board").hidden = home; $("bar").hidden = home;
   $("homeBtn").style.visibility = home ? "hidden" : "visible"; $("titleBox").style.visibility = home ? "hidden" : "visible";
-  if (home) { renderHome(); maybeLetter(); maybeStarter();
+  if (home) { renderHome(); maybeLetter(); maybeAway(); maybeStarter();
+    const nw = store.get("stNew", ""); if (nw && $("letter").hidden) { store.set("stNew", ""); toast(t("st_open_" + nw), 4200); }
     if ($("letter").hidden && stars() > 0 && !store.get("tourSeen", false)) { store.set("tourSeen", true); toast(t("tour_intro"), 3800); }
     else if (rushOpen() && !store.get("rushSeen", false)) { store.set("rushSeen", true); toast(t("rush_intro"), 3800); }
     maybeRushResult(); }
@@ -1841,7 +1937,7 @@ function renderHome() {
   $("chestDot").hidden = !chestReady();
   const left = starterLeft(); $("starterSide").hidden = !left; $("starterSideTime").textContent = clock(left);
   $("streakTag").hidden = wstreak < 1; $("streakNum").textContent = num(wstreak);
-  renderCityBar();
+  renderCityBar(); renderIdle();
   rushRollover(); const ro = rushOpen(); $("rushSide").hidden = !ro; $("rushSideTime").textContent = dayClock(rushLeft()); $("rushDot").hidden = !ro || !rushClaimable();
   if (document.body.dataset.skin === "saga") { $("path").innerHTML = sagaMap(cur); return; }
   // Level path: two finished levels at the bottom, the current one, then locked ones going up.
@@ -1964,6 +2060,7 @@ function afterMove() {
       $("winGift").hidden = !isBoss(level);
       if (isBoss(level)) { inv.magnet = (inv.magnet || 0) + 1; store.set("inv", inv); $("winGift").lastChild.textContent = t("boss_gift"); }
       wstreak++; store.set("wstreak", wstreak);
+      const opened = STATIONS.find(st => st.unlock === level + 1); if (opened) store.set("stNew", opened.key);
       const gotStars = winStars(level); store.set("stars", stars() + gotStars); $("winStars").lastChild.textContent = t("win_stars", gotStars);
       rushRollover(); const gotRush = level >= RUSH_FROM ? rushPointsForWin(game.queue.length, wstreak) : 0;
       if (gotRush) { store.set("rushPts", rushPts() + gotRush); rushSync(); } $("winRush").hidden = !gotRush; $("winRush").lastChild.textContent = t("rush_win", gotRush);
@@ -2077,7 +2174,12 @@ $("closeRush").onclick = () => { $("rush").hidden = true; renderHome(); };
 $("rushBody").onclick = ev => { const b = ev.target.closest("[data-claim]"); if (b) claimRush(+b.dataset.claim); };
 $("tourHome").onclick = openTour; $("cityBar").onclick = openTour;
 $("closeTour").onclick = () => { $("tour").hidden = true; renderHome(); };
-$("tourBody").onclick = ev => { const b = ev.target.closest("[data-build]"); if (b) buildMark(+b.dataset.build); };
+$("tourBody").onclick = ev => { const b = ev.target.closest("[data-build]"); if (b) return buildMark(+b.dataset.build);
+  const s = ev.target.closest("[data-st]"); if (s) return upgradeStation(+s.dataset.st);
+  if (ev.target.closest("#idleCollect2")) { idleCollect(); renderTour(); } };
+$("idleChip").onclick = () => idleCollect();
+$("awayClaim").onclick = () => { $("away").hidden = true; idleCollect(); };
+$("away2").onclick = () => fakeAd(t("watch_ad"), () => { $("away").hidden = true; idleCollect(2); });
 $("playBtn").onclick = () => {
   const cur = Math.max(1, store.get("level", 1));
   // Keep a level that is already being played; otherwise start it fresh.
