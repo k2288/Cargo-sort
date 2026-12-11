@@ -112,6 +112,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .play { width: min(310px, 100%); font-size: 32px; padding: 16px 18px 14px; border-radius: 22px; animation: breathe 1.6s ease-in-out infinite; }
 .play small { font-size: 13px; }
 @keyframes breathe { 50% { transform: scale(1.04); } }
+@keyframes wag { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-18deg); } }
+.wag { animation: wag .5s ease-in-out infinite; transform-origin: -9px -6px; }
 
 /* ---- Popups and screens ---- */
 .overlay {
@@ -412,6 +414,7 @@ body[data-skin="saga"] .play.gold { --c1: #86e874; --c2: #35b84a; --edge: #1d7a3
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M14.2 1.5 4 13.6h6.4L8.8 22.5 20 9.8h-6.6z"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm6.8 9.2h-2.9a15.6 15.6 0 0 0-1.5-6 8.3 8.3 0 0 1 4.4 6zM12 3.9c1 1.3 1.9 3.8 2.1 6.8H9.9c.2-3 1.1-5.5 2.1-6.8zM9.6 4.7a15.6 15.6 0 0 0-1.5 6H5.2a8.3 8.3 0 0 1 4.4-6zm-4.4 8.6h2.9a15.6 15.6 0 0 0 1.5 6 8.3 8.3 0 0 1-4.4-6zm6.8 6.8c-1-1.3-1.9-3.8-2.1-6.8h4.2c-.2 3-1.1 5.5-2.1 6.8zm2.4-.8a15.6 15.6 0 0 0 1.5-6h2.9a8.3 8.3 0 0 1-4.4 6z"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-2.6 8V7a2.6 2.6 0 0 1 5.2 0v3z"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 24 24"><ellipse cx="12" cy="16.3" rx="6.2" ry="5"/><ellipse cx="5.1" cy="9.2" rx="2.3" ry="3"/><ellipse cx="18.9" cy="9.2" rx="2.3" ry="3"/><ellipse cx="9" cy="4.6" rx="2" ry="2.7"/><ellipse cx="15" cy="4.6" rx="2" ry="2.7"/></symbol>
 </svg>
 
 <div class="app">
@@ -429,7 +432,7 @@ body[data-skin="saga"] .play.gold { --c1: #86e874; --c2: #35b84a; --edge: #1d7a3
     <button class="citybar" id="cityBar"><div class="sky" id="cityBarSky"></div><div><b id="cityBarName"></b><div class="meter"><i id="cityBarMeter"></i></div></div><span class="starchip"><svg class="ic"><use href="#i-star"/></svg><span id="cityBarStars">0</span></span><i class="dot" id="cityDot" hidden></i></button>
     <div class="path" id="path"></div>
     <div class="side s1">
-      <div class="sbtn"><button class="blue" id="tourHome" aria-label="World Tour"><svg class="ic"><use href="#i-globe"/></svg><i class="dot" id="tourDot" hidden></i></button><span class="bname" data-t="tour_short">Tour</span></div>
+      <div class="sbtn"><button class="blue" id="tourHome" aria-label="Depot"><svg class="ic"><use href="#i-paw"/></svg><i class="dot" id="tourDot" hidden></i></button><span class="bname" data-t="tour_short">Depot</span></div>
       <div class="sbtn"><button class="purple" id="shopHome" aria-label="Shop"><svg class="ic"><use href="#i-cart"/></svg></button><span class="bname" data-t="shop">Shop</span></div>
       <div class="sbtn" id="starterSide" hidden><button class="red" id="starterHome" aria-label="Starter Pack"><svg class="ic"><use href="#i-star"/></svg></button><span class="bname timer" id="starterSideTime"></span></div>
     </div>
@@ -456,6 +459,9 @@ body[data-skin="saga"] .play.gold { --c1: #86e874; --c2: #35b84a; --edge: #1d7a3
 <div class="overlay" id="lose" hidden><div class="card"><h2 data-t="lose_title">Dock is full!</h2><p data-t="lose_text">No crate can move.</p><p class="warn" id="streakWarn" hidden></p>
   <button class="ad" id="revive"><span data-t="revive">+1 Slot &amp; Continue</span><small data-t="watch_ad">WATCH AD</small></button>
   <div class="row2"><button class="blue" id="loseUndo" data-t="lose_undo">Undo</button><button class="quiet" id="retry" data-t="retry">Retry</button></div></div></div>
+<div class="overlay" id="letter" hidden><div class="card"><h2 data-t="letter_title">From Grandpa Davood</h2>
+  <p id="letterBody" style="text-align:center;line-height:1.6"></p>
+  <button id="letterOk" data-t="letter_ok">Let's get started</button></div></div>
 <div class="overlay" id="daily" hidden><div class="card"><h2 id="dailyTitle">Daily gift</h2><p class="reward"><span class="coin big"></span><span id="dailyReward">+20</span></p>
   <button class="ad" id="claim2"><span data-t="claim_x2">Claim x2</span><small data-t="watch_ad">WATCH AD</small></button>
   <button id="claimDaily" data-t="claim">Claim</button><p class="hint" data-t="daily_hint">Come back tomorrow for a bigger gift!</p></div></div>
@@ -1303,10 +1309,25 @@ const STR = {
   rush_intro: ["New: Rush Week! Win levels for points and prizes", "جدید: هفته شتاب! مرحله ببر و امتیاز و جایزه بگیر"],
   rush_online_note: ["Real players. Empty seats are computer rivals (CPU).", "بازیکن‌های واقعی. جاهای خالی رقیب کامپیوتری هستند."], cpu: ["CPU", "کامپیوتر"],
   rush_result: ["Last week you finished #{0}!", "هفته پیش نفر {0} شدی!"], rush_locked: ["Rush Week opens at level {0}", "هفته شتاب از مرحله {0} باز می‌شود"],
-  world_tour: ["World Tour", "تور جهانی"], tour_short: ["Tour", "تور"], landmarks: ["Landmarks", "بناهای دیدنی"], cities: ["Cities", "شهرها"],
+  world_tour: ["Grandpa's Depot", "انبار بابابزرگ"], tour_short: ["Depot", "انبار"], landmarks: ["Landmarks", "بناهای دیدنی"], cities: ["Cities", "شهرها"],
   city_n: ["City {0} of {1}", "شهر {0} از {1}"], build: ["Build", "بساز"], built: ["Built", "ساخته شد"], need_stars: ["Win levels to earn stars", "با بردن مراحل ستاره بگیر"],
   win_stars: ["+{0} stars", "{0}+ ستاره"], city_done: ["City complete!", "شهر کامل شد!"], tour_done: ["You visited every city! More cities soon.", "همه شهرها را دیدی! شهرهای تازه به زودی."],
-  tour_intro: ["New: earn stars and build landmarks on your World Tour!", "جدید: ستاره بگیر و بناهای تور جهانی را بساز!"], next_city: ["Next stop: {0}", "مقصد بعدی: {0}"],
+  tour_intro: ["New: earn stars and bring Grandpa's depot back to life!", "جدید: ستاره بگیر و انبار بابابزرگ را دوباره آباد کن!"], next_city: ["Next stop: {0}", "مقصد بعدی: {0}"],
+  depot_title: ["Grandpa's Depot", "انبار بابابزرگ"], depot_progress: ["{0} of {1} built", "{0} از {1} ساخته شد"], depot_items: ["Depot", "انبار"],
+  depot_done: ["The depot is open again!", "انبار دوباره باز شد!"], depot_done_title: ["Grand reopening!", "بازگشایی بزرگ!"],
+  letter_title: ["From Grandpa Davood", "از طرف بابابزرگ داوود"],
+  letter_body: ["To you, my grandchild — I'm leaving you the old depot. Loti is still there waiting. Help us bring it back to life, one star at a time.",
+                "برای تو، نوه‌ام — این انبار قدیمی رو بهت می‌سپارم. لوتی هنوز اونجاست و منتظره. کمک کن ستاره به ستاره دوباره آبادش کنیم."],
+  letter_ok: ["Let's get started", "بزن بریم"],
+  d_gate: ["A New Sign", "یک تابلوی تازه"], dd_gate: ["First step: a new sign for Grandpa's depot.", "اولین قدم: یه تابلوی تازه برای انبار بابابزرگ."],
+  d_fence: ["The Old Fence", "حصار قدیمی"], dd_fence: ["Fixing the fence Grandpa never got around to.", "تعمیر حصاری که بابابزرگ هیچ‌وقت فرصت نکرد."],
+  d_lamp: ["String Lights", "چراغانی"], dd_lamp: ["String lights for the yard, just like before.", "چراغانی حیاط، درست مثل قبل."],
+  d_forklift: ["A Forklift", "یک لیفتراک"], dd_forklift: ["A forklift to load trucks faster.", "یه لیفتراک برای بارگیری سریع‌تر کامیون‌ها."],
+  d_tires: ["Spare Tires", "لاستیک یدکی"], dd_tires: ["Spare tires, for the hard days.", "لاستیک‌های یدکی، برای روزهای سخت."],
+  d_bench: ["Loti's Bench", "نیمکت لوتی"], dd_bench: ["A bench where Loti naps in the sun.", "نیمکتی که لوتی زیر آفتاب چرت می‌زنه."],
+  d_flag: ["The Flag", "پرچم"], dd_flag: ["Raising the depot's flag again.", "دوباره برافراشتن پرچم انبار."],
+  d_watertower: ["Water Tower", "برج آب"], dd_watertower: ["The old water tower, repaired at last.", "برج آب قدیمی، بالاخره تعمیر شد."],
+  d_billboard: ["Grand Sign", "تابلوی بزرگ"], dd_billboard: ["A billboard: the depot is open again!", "تابلوی بزرگ: انبار دوباره باز شد!"],
   c_tehran: ["Tehran", "تهران"], c_istanbul: ["Istanbul", "استانبول"], c_dubai: ["Dubai", "دبی"], c_cairo: ["Cairo", "قاهره"],
   c_paris: ["Paris", "پاریس"], c_london: ["London", "لندن"], c_newyork: ["New York", "نیویورک"], c_tokyo: ["Tokyo", "توکیو"],
   l_milad: ["Milad Tower", "برج میلاد"], l_azadi: ["Azadi Tower", "برج آزادی"], l_mosque: ["Grand Mosque", "مسجد جامع"], l_nature: ["Nature Bridge", "پل طبیعت"],
@@ -1635,25 +1656,34 @@ async function maybeRushResult() {
 
 // ===== World Tour (meta): win levels for stars, spend stars on landmarks, finish a city for a big reward =====
 // Landmark shapes (shared with Unity): [kind, shade, numbers]; r = rect x y w h, c = circle cx cy r, t = triangle; y up from the ground.
-const LANDMARKS = {"tower":[["t","d",-10,0,10,0,0,24],["r","m",-2.2,0,4.4,72],["r","d",-9,57,18,6],["c","m",0,64,7.5],["r","l",-7,63,14,1.6],["r","d",-0.8,72,1.6,24]],"arch":[["r","m",-17,0,10,42],["r","m",7,0,10,42],["r","m",-17,40,34,13],["r","d",-17,40,34,3],["t","m",-12,53,12,53,0,66],["r","l",-3,46,6,4]],"dome":[["r","m",-15,0,30,26],["c","m",0,26,13],["r","d",-1,38,2,9],["r","d",-4,0,8,12],["r","d",-22,0,3.4,44],["r","d",18.6,0,3.4,44],["t","d",-22.5,44,-18,44,-20.3,53],["t","d",18,44,22.5,44,20.3,53],["c","l",-7,16,2],["c","l",7,16,2]],"bridge":[["r","d",-30,15,60,4],["r","m",-17,0,4,46],["r","m",13,0,4,46],["r","d",-17,38,4,2],["r","d",13,38,4,2],["t","m",-15,46,-29,19,-27,19],["t","m",-15,46,-1,19,-3,19],["t","m",15,46,29,19,27,19],["t","m",15,46,1,19,3,19]],"pyramid":[["t","m",-28,0,28,0,0,42],["t","d",0,42,28,0,8,0],["t","l",-3,38,3,38,0,42]],"skyscraper":[["r","m",-9,0,18,30],["r","m",-6.5,30,13,26],["r","m",-4.5,56,9,20],["r","m",-2.5,76,5,12],["r","d",-0.6,88,1.2,14],["r","l",-1,4,2,80],["r","d",-9,28,18,2],["r","d",-6.5,54,13,2]],"sail":[["r","d",-13,0,4,74],["t","m",-9,2,-9,70,17,8],["t","m",-9,2,17,8,15,0],["r","l",-16,52,7,2],["r","d",-15,0,30,3]],"frame":[["r","m",-13,0,6,62],["r","m",7,0,6,62],["r","m",-13,56,26,7],["r","d",-13,0,26,4],["r","w",-11,58,22,2]],"lattice":[["t","m",-19,0,-11,0,-2.5,52],["t","m",19,0,11,0,2.5,52],["r","d",-13,20,26,3],["r","d",-6,46,12,3],["t","m",-4.5,48,4.5,48,0,92],["r","d",-0.6,90,1.2,10],["t","d",-8,20,8,20,0,10]],"clock":[["r","m",-6.5,0,13,62],["r","d",-7.5,56,15,4],["c","l",0,48,4.6],["c","d",0,48,1.2],["t","d",-7.5,60,7.5,60,0,80],["r","d",-0.8,80,1.6,7],["r","l",-2,8,4,8]],"wheel":[["t","d",0,36,25.3,36.0,26.7,36.0],["t","d",0,36,21.82,49.0,23.22,49.0],["t","d",0,36,12.3,58.52,13.7,58.52],["t","d",0,36,-0.7,62.0,0.7,62.0],["t","d",0,36,-13.7,58.52,-12.3,58.52],["t","d",0,36,-23.22,49.0,-21.82,49.0],["t","d",0,36,-26.7,36.0,-25.3,36.0],["t","d",0,36,-23.22,23.0,-21.82,23.0],["t","d",0,36,-13.7,13.48,-12.3,13.48],["t","d",0,36,-0.7,10.0,0.7,10.0],["t","d",0,36,12.3,13.48,13.7,13.48],["t","d",0,36,21.82,23.0,23.22,23.0],["c","m",26.0,36.0,3],["c","m",22.52,49.0,3],["c","m",13.0,58.52,3],["c","m",0.0,62.0,3],["c","m",-13.0,58.52,3],["c","m",-22.52,49.0,3],["c","m",-26.0,36.0,3],["c","m",-22.52,23.0,3],["c","m",-13.0,13.48,3],["c","m",-0.0,10.0,3],["c","m",13.0,13.48,3],["c","m",22.52,23.0,3],["c","d",0,36,3.5],["t","d",-14,0,-10,0,0,36],["t","d",14,0,10,0,0,36]],"statue":[["r","d",-9,0,18,24],["r","m",-7,24,14,5],["t","m",-6.5,29,6.5,29,0,63],["c","m",0,65,4.2],["t","m",-4.5,67,4.5,67,0,74],["r","m",3,60,2.6,17],["c","w",4.3,80,3.2],["r","l",-7,10,14,2]],"pagoda":[["r","d",-6,0,12,14],["t","m",-17,14,17,14,0,22],["r","d",-5,21,10,10],["t","m",-14,31,14,31,0,38],["r","d",-4,37,8,9],["t","m",-11,46,11,46,0,52],["r","d",-0.6,51,1.2,13],["r","w",-2,3,4,6]],"torii":[["r","m",-15,0,4.5,42],["r","m",10.5,0,4.5,42],["r","m",-19,40,38,5],["r","m",-15,32,30,3],["r","d",-21,44,42,3]],"mountain":[["t","m",-30,0,30,0,0,48],["t","d",0,48,30,0,10,0],["t","l",-9.5,33,9.5,33,0,48],["t","l",-9.5,33,-4,33,-6.5,29],["t","l",-1,33,5,33,2,29]],"cluster":[["r","m",-22,0,10,40],["r","d",-11,0,10,60],["r","m",0,0,10,50],["r","d",11,0,10,34],["r","w",-8,8,3,44],["r","w",3,8,3,34],["r","w",-19,8,3,26],["r","w",14,6,3,22]],"gothic":[["r","m",-15,0,30,30],["r","m",-16,0,9,50],["r","m",7,0,9,50],["r","d",-16,48,9,2],["r","d",7,48,9,2],["c","l",0,22,4.5],["t","d",-2.2,30,2.2,30,0,64],["r","d",-3,0,6,11]],"spire":[["r","m",-7.5,0,15,56],["r","m",-5.5,56,11,10],["t","l",-5.5,66,5.5,66,0,86],["r","d",-0.5,86,1,12],["r","l",-1,5,2,48],["r","w",-5,5,2,40],["r","w",3,5,2,40]]};
-const TOUR = [
-  { key: "tehran", sky: ["#ffb86b", "#ff7a6b"], marks: [["tower", "#e9e4da", "milad"], ["arch", "#f1ece2", "azadi"], ["dome", "#43b3cc", "mosque"], ["bridge", "#e0a050", "nature"]] },
-  { key: "istanbul", sky: ["#ff9e80", "#9b5fd1"], marks: [["dome", "#d88b6b", "hagia"], ["clock", "#cdb48e", "galata"], ["bridge", "#e85b5b", "bosphorus"], ["arch", "#e7c47a", "bazaar"]] },
-  { key: "dubai", sky: ["#ffd27a", "#ff9a52"], marks: [["skyscraper", "#cfe3f2", "khalifa"], ["sail", "#f4f7fb", "arab"], ["frame", "#f2b84b", "frame"], ["cluster", "#8fb5d8", "marina"]] },
-  { key: "cairo", sky: ["#ffcf7a", "#e98b4a"], marks: [["pyramid", "#e8c27a", "pyramid"], ["tower", "#d9c9a8", "cairotower"], ["dome", "#cfae7c", "citadel"], ["arch", "#c99a62", "gate"]] },
-  { key: "paris", sky: ["#b9d8ff", "#ff9ec1"], marks: [["lattice", "#b68a5e", "eiffel"], ["arch", "#efe5d0", "arc"], ["pyramid", "#9fd3ef", "louvre"], ["gothic", "#d8cdb6", "notredame"]] },
-  { key: "london", sky: ["#a9c4e8", "#6f86b8"], marks: [["clock", "#d9b56d", "bigben"], ["bridge", "#9db7d6", "towerbridge"], ["wheel", "#f2f5fa", "eye"], ["dome", "#e6e2d6", "stpauls"]] },
-  { key: "newyork", sky: ["#ffb199", "#6a7fd6"], marks: [["statue", "#6fc7a9", "liberty"], ["skyscraper", "#c8ccd6", "empire"], ["bridge", "#b89a7a", "brooklyn"], ["spire", "#dfe3ea", "chrysler"]] },
-  { key: "tokyo", sky: ["#ffc2d4", "#7a8ee0"], marks: [["lattice", "#ff5a4f", "tokyotower"], ["mountain", "#7f9cc9", "fuji"], ["pagoda", "#e0564a", "pagoda"], ["torii", "#f0503c", "torii"]] },
-];
-const TOUR_SLOTS = [16, 39, 62, 85];
-const markCost = (ci, i) => 3 + i + ci;                 // stars
-const markReward = (ci, i) => 40 + 20 * i + 10 * ci;    // coins
-const cityReward = ci => [["coins", 200 + 50 * ci], ["crane", 1], ["magnet", 1], ["shuffle", 1]];
+const LANDMARKS = {"tower":[["t","d",-10,0,10,0,0,24],["r","m",-2.2,0,4.4,72],["r","d",-9,57,18,6],["c","m",0,64,7.5],["r","l",-7,63,14,1.6],["r","d",-0.8,72,1.6,24]],"arch":[["r","m",-17,0,10,42],["r","m",7,0,10,42],["r","m",-17,40,34,13],["r","d",-17,40,34,3],["t","m",-12,53,12,53,0,66],["r","l",-3,46,6,4]],"dome":[["r","m",-15,0,30,26],["c","m",0,26,13],["r","d",-1,38,2,9],["r","d",-4,0,8,12],["r","d",-22,0,3.4,44],["r","d",18.6,0,3.4,44],["t","d",-22.5,44,-18,44,-20.3,53],["t","d",18,44,22.5,44,20.3,53],["c","l",-7,16,2],["c","l",7,16,2]],"bridge":[["r","d",-30,15,60,4],["r","m",-17,0,4,46],["r","m",13,0,4,46],["r","d",-17,38,4,2],["r","d",13,38,4,2],["t","m",-15,46,-29,19,-27,19],["t","m",-15,46,-1,19,-3,19],["t","m",15,46,29,19,27,19],["t","m",15,46,1,19,3,19]],"pyramid":[["t","m",-28,0,28,0,0,42],["t","d",0,42,28,0,8,0],["t","l",-3,38,3,38,0,42]],"skyscraper":[["r","m",-9,0,18,30],["r","m",-6.5,30,13,26],["r","m",-4.5,56,9,20],["r","m",-2.5,76,5,12],["r","d",-0.6,88,1.2,14],["r","l",-1,4,2,80],["r","d",-9,28,18,2],["r","d",-6.5,54,13,2]],"sail":[["r","d",-13,0,4,74],["t","m",-9,2,-9,70,17,8],["t","m",-9,2,17,8,15,0],["r","l",-16,52,7,2],["r","d",-15,0,30,3]],"frame":[["r","m",-13,0,6,62],["r","m",7,0,6,62],["r","m",-13,56,26,7],["r","d",-13,0,26,4],["r","w",-11,58,22,2]],"lattice":[["t","m",-19,0,-11,0,-2.5,52],["t","m",19,0,11,0,2.5,52],["r","d",-13,20,26,3],["r","d",-6,46,12,3],["t","m",-4.5,48,4.5,48,0,92],["r","d",-0.6,90,1.2,10],["t","d",-8,20,8,20,0,10]],"clock":[["r","m",-6.5,0,13,62],["r","d",-7.5,56,15,4],["c","l",0,48,4.6],["c","d",0,48,1.2],["t","d",-7.5,60,7.5,60,0,80],["r","d",-0.8,80,1.6,7],["r","l",-2,8,4,8]],"wheel":[["t","d",0,36,25.3,36.0,26.7,36.0],["t","d",0,36,21.82,49.0,23.22,49.0],["t","d",0,36,12.3,58.52,13.7,58.52],["t","d",0,36,-0.7,62.0,0.7,62.0],["t","d",0,36,-13.7,58.52,-12.3,58.52],["t","d",0,36,-23.22,49.0,-21.82,49.0],["t","d",0,36,-26.7,36.0,-25.3,36.0],["t","d",0,36,-23.22,23.0,-21.82,23.0],["t","d",0,36,-13.7,13.48,-12.3,13.48],["t","d",0,36,-0.7,10.0,0.7,10.0],["t","d",0,36,12.3,13.48,13.7,13.48],["t","d",0,36,21.82,23.0,23.22,23.0],["c","m",26.0,36.0,3],["c","m",22.52,49.0,3],["c","m",13.0,58.52,3],["c","m",0.0,62.0,3],["c","m",-13.0,58.52,3],["c","m",-22.52,49.0,3],["c","m",-26.0,36.0,3],["c","m",-22.52,23.0,3],["c","m",-13.0,13.48,3],["c","m",-0.0,10.0,3],["c","m",13.0,13.48,3],["c","m",22.52,23.0,3],["c","d",0,36,3.5],["t","d",-14,0,-10,0,0,36],["t","d",14,0,10,0,0,36]],"statue":[["r","d",-9,0,18,24],["r","m",-7,24,14,5],["t","m",-6.5,29,6.5,29,0,63],["c","m",0,65,4.2],["t","m",-4.5,67,4.5,67,0,74],["r","m",3,60,2.6,17],["c","w",4.3,80,3.2],["r","l",-7,10,14,2]],"pagoda":[["r","d",-6,0,12,14],["t","m",-17,14,17,14,0,22],["r","d",-5,21,10,10],["t","m",-14,31,14,31,0,38],["r","d",-4,37,8,9],["t","m",-11,46,11,46,0,52],["r","d",-0.6,51,1.2,13],["r","w",-2,3,4,6]],"torii":[["r","m",-15,0,4.5,42],["r","m",10.5,0,4.5,42],["r","m",-19,40,38,5],["r","m",-15,32,30,3],["r","d",-21,44,42,3]],"mountain":[["t","m",-30,0,30,0,0,48],["t","d",0,48,30,0,10,0],["t","l",-9.5,33,9.5,33,0,48],["t","l",-9.5,33,-4,33,-6.5,29],["t","l",-1,33,5,33,2,29]],"cluster":[["r","m",-22,0,10,40],["r","d",-11,0,10,60],["r","m",0,0,10,50],["r","d",11,0,10,34],["r","w",-8,8,3,44],["r","w",3,8,3,34],["r","w",-19,8,3,26],["r","w",14,6,3,22]],"gothic":[["r","m",-15,0,30,30],["r","m",-16,0,9,50],["r","m",7,0,9,50],["r","d",-16,48,9,2],["r","d",7,48,9,2],["c","l",0,22,4.5],["t","d",-2.2,30,2.2,30,0,64],["r","d",-3,0,6,11]],"spire":[["r","m",-7.5,0,15,56],["r","m",-5.5,56,11,10],["t","l",-5.5,66,5.5,66,0,86],["r","d",-0.5,86,1,12],["r","l",-1,5,2,48],["r","w",-5,5,2,40],["r","w",3,5,2,40]],
+"gate":[["r","d",-26,0,6,34],["r","d",20,0,6,34],["r","m",-28,28,56,8],["r","l",-20,30,40,4],["r","w",-14,10,28,14]],
+"fence":[["r","d",-22,0,3,20],["r","d",-2,0,3,20],["r","d",18,0,3,20],["r","m",-24,16,50,3],["r","m",-24,8,50,3]],
+"lamp":[["r","d",-1.4,0,2.8,34],["c","m",0,36,6],["c","w",0,36,3],["t","d",-4,42,4,42,0,34]],
+"forklift":[["r","m",-16,0,24,14],["r","d",-18,0,6,20],["c","d",-14,0,5],["c","d",6,0,5],["r","l",-8,16,16,5],["r","w",8,6,3,22],["r","w",8,26,10,3]],
+"tires":[["c","d",0,0,13],["c","l",0,0,6],["c","d",0,16,11],["c","l",0,16,5],["c","d",0,30,9],["c","l",0,30,4]],
+"bench":[["r","d",-20,0,4,14],["r","d",16,0,4,14],["r","m",-22,12,48,4],["r","m",-22,22,48,4],["r","d",-22,22,4,10],["r","d",18,22,4,10]],
+"flagpole":[["r","d",-1.4,0,2.8,60],["t","w",0,58,0,44,22,51]],
+"watertower":[["r","d",-5,0,10,34],["r","d",17,0,10,34],["c","m",0,40,22],["r","l",-14,34,28,6],["t","d",-4,62,4,62,0,54]],
+"billboard":[["r","d",-5,0,5,30],["r","d",17,0,5,30],["r","m",-26,28,70,34],["r","w",-21,33,60,24]]};
+// Grandpa Davood's old depot: one evolving scene (not separate cities) that fills up item by item as
+// stars come in. Loti, his dog, has stayed on and is always there, reacting to how things are going.
+const DEPOT = {
+  key: "depot", sky: ["#ffb86b", "#ff7a6b"],
+  marks: [
+    ["gate", "#e9a23a", "gate"], ["fence", "#8a6a3f", "fence"], ["lamp", "#f2c230", "lamp"],
+    ["forklift", "#ff8a3a", "forklift"], ["tires", "#5c5470", "tires"], ["bench", "#7a5a3a", "bench"],
+    ["flagpole", "#d94f4f", "flag"], ["watertower", "#8fb5d8", "watertower"], ["billboard", "#43b3cc", "billboard"],
+  ],
+};
+const DEPOT_SLOTS = DEPOT.marks.map((_, i) => 8 + i * (84 / (DEPOT.marks.length - 1)));
+const depotCost = i => 3 + i * 2;              // stars
+const depotReward = i => 50 + 15 * i;          // coins
+const depotCompleteReward = () => [["coins", 400], ["crane", 2], ["magnet", 2], ["shuffle", 2]];
 const winStars = lv => lv > 0 ? (isBoss(lv) ? 3 : isHard(lv) ? 2 : 1) : 0;
-const stars = () => store.get("stars", 0), tourCity = () => Math.min(store.get("tourCity", 0), TOUR.length), tourBuilt = () => store.get("tourBuilt", 0);
+const stars = () => store.get("stars", 0), depotBuilt = () => store.get("depotBuilt", 0);
 const isBuilt = (mask, i) => (mask >> i & 1) === 1;
-function canBuildAny() { const ci = tourCity(); if (ci >= TOUR.length) return false; const b = tourBuilt(); return TOUR[ci].marks.some((_, i) => !isBuilt(b, i) && stars() >= markCost(ci, i)); }
+function canBuildAny() { const b = depotBuilt(); return DEPOT.marks.some((_, i) => !isBuilt(b, i) && stars() >= depotCost(i)); }
 function shadeOf(code, color) { return code === "d" ? shade(color, 0.28) : code === "l" ? tint(color, 0.6) : code === "w" ? "#ffd75e" : color; }
 // One landmark as SVG, standing on the ground at (x, ground), scale s. Not built = a faint silhouette.
 function landmarkSVG(type, color, x, ground, s, built) {
@@ -1674,6 +1704,21 @@ function hillPath(W, y, amp, waves, phase, H) { let d = `M0 ${H} L0 ${y}`; const
 function treeSVG(x, y, k, c1 = "#5fcf55", c2 = "#3a9e3f") {
   return `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="0" cy="2" rx="13" ry="4" fill="rgba(20,40,20,.25)"/><rect x="-2.5" y="-14" width="5" height="16" rx="2" fill="#8a5a2b"/>` +
     `<circle cx="0" cy="-24" r="14" fill="${c2}"/><circle cx="-4" cy="-27" r="11" fill="${c1}"/><circle cx="-7" cy="-31" r="3.5" fill="rgba(255,255,255,.35)"/></g>`;
+}
+// Loti, Grandpa Davood's dog: always here, reacting to how things are going (idle wag / happy / sad).
+function lotiSVG(x, ground, s, mood = "idle") {
+  const tail = mood === "sad" ? `<path d="M-9 -6 Q-17 -2 -15 5" fill="none" stroke="#caa06a" stroke-width="3.4" stroke-linecap="round"/>`
+    : `<path d="M-9 -6 Q-19 -14 -14 -22" fill="none" stroke="#caa06a" stroke-width="3.4" stroke-linecap="round" class="${mood === "happy" ? "wag" : ""}"/>`;
+  const eyes = mood === "sad" ? `<path d="M3 -16 q2 2 4 0M8 -16 q2 2 4 0" fill="none" stroke="#2b1170" stroke-width="1.4"/>`
+    : `<circle cx="4.5" cy="-15.5" r="1.3" fill="#2b1170"/><circle cx="9.5" cy="-15.5" r="1.3" fill="#2b1170"/>`;
+  return `<g transform="translate(${x} ${ground}) scale(${s})" class="${mood === "happy" ? "bounce" : ""}">
+    <ellipse cx="0" cy="1" rx="13" ry="3.4" fill="rgba(20,20,30,.22)"/>${tail}
+    <ellipse cx="-2" cy="-8" rx="10" ry="8" fill="#caa06a"/>
+    <circle cx="7" cy="-17" r="7" fill="#caa06a"/>
+    <polygon points="2,-22 6,-26 8,-19" fill="#9c7840"/><polygon points="10,-23 14,-26 11,-18" fill="#9c7840"/>
+    ${eyes}<ellipse cx="11" cy="-12.5" rx="2.6" ry="1.8" fill="#2b1170"/>
+    <rect x="-9" y="-2" width="3.4" height="7" rx="1.4" fill="#caa06a"/><rect x="2" y="-2" width="3.4" height="7" rx="1.4" fill="#caa06a"/>
+  </g>`;
 }
 function crateSVG(x, y, s, c) { // top-left at (x, y), size s
   return `<rect x="${x}" y="${y + s * .08}" width="${s}" height="${s}" rx="${s * .16}" fill="rgba(43,17,112,.35)"/>` +
@@ -1711,7 +1756,7 @@ function sceneSVG(city, mask, W, H, HZ, opts = {}) {
     <circle cx="${sunX}" cy="${sunY}" r="110" fill="url(#${id}u)"/><circle cx="${sunX}" cy="${sunY}" r="34" fill="#fff6c8"/>
     ${cloud(W * .18, HZ - 210, 1, 0)}${cloud(W * .82, HZ - 90, .7, -8)}${cloud(W * .1, HZ - 120, .6, -14)}
     <path d="${hillPath(W, HZ - 20, 34, 1.6, 1.2, H)}" fill="${far}" opacity=".55"/>
-    <g class="land">${city.marks.map(([type, color], i) => landmarkSVG(type, color, W * (0.14 + i * 0.24), HZ + 2, opts.markScale || 1.6, opts.allBuilt || isBuilt(mask, i))).join("")}</g>
+    <g class="land">${city.marks.map(([type, color], i) => landmarkSVG(type, color, W * (0.12 + i * (0.76 / Math.max(1, city.marks.length - 1))), HZ + 2, opts.markScale || 1.6, opts.allBuilt || isBuilt(mask, i))).join("")}</g>
     <path d="${hillPath(W, HZ + 6, 14, 2.3, 4, H)}" fill="${near}" opacity=".45"/>
     <path d="${hillPath(W, HZ + 14, 10, 1.4, .3, H)}" fill="url(#${id}g)"/>
     <path d="${hillPath(W, HZ + 14, 10, 1.4, .3, HZ + 30)}" fill="rgba(255,255,255,.18)"/>
@@ -1723,55 +1768,44 @@ function skySVG(city, viewBox, inner) {
   return `<svg viewBox="${viewBox}" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${city.sky[1]}"/><stop offset="1" stop-color="${city.sky[0]}"/></linearGradient></defs>
     <rect x="-100" y="-100" width="400" height="400" fill="url(#${id})"/>${inner}</svg>`;
 }
-// A city's skyline: 4 landmarks on a strip of ground (built ones in color).
-function skylineSVG(ci, mask) {
-  const city = TOUR[ci];
+// The depot: one wide scene with every item on it (built ones in color), plus Loti near the gate.
+function depotSceneSVG(mask, mood = "idle") {
   const inner = `<circle cx="78" cy="16" r="7" fill="rgba(255,255,255,.55)"/><rect x="-10" y="54" width="120" height="10" fill="rgba(20,30,50,.55)"/>` +
-    city.marks.map(([type, color], i) => landmarkSVG(type, color, TOUR_SLOTS[i], 54, 0.5, isBuilt(mask, i))).join("");
-  return skySVG(city, "0 0 100 60", inner);
+    DEPOT.marks.map(([type, color], i) => landmarkSVG(type, color, DEPOT_SLOTS[i], 54, 0.4, isBuilt(mask, i))).join("") +
+    lotiSVG(2, 54, 0.8, mood);
+  return skySVG(DEPOT, "0 0 100 60", inner);
 }
-function oneMarkSVG(ci, i, built) { const city = TOUR[ci], [type, color] = city.marks[i];
-  return skySVG(city, "0 0 60 60", `<rect x="-10" y="56" width="80" height="10" fill="rgba(20,30,50,.55)"/>` + landmarkSVG(type, color, 30, 56, 0.52, built)); }
+function depotItemSVG(i, built) { const [type, color] = DEPOT.marks[i];
+  return skySVG(DEPOT, "0 0 60 60", `<rect x="-10" y="56" width="80" height="10" fill="rgba(20,30,50,.55)"/>` + landmarkSVG(type, color, 30, 56, 0.52, built)); }
 function renderTour() {
-  const ci = tourCity(), b = tourBuilt(), st = stars();
+  const b = depotBuilt(), st = stars(), done = DEPOT.marks.filter((_, i) => isBuilt(b, i)).length, total = DEPOT.marks.length;
   $("tourStars").textContent = num(st);
-  let h = "";
-  if (ci < TOUR.length) {
-    const city = TOUR[ci], done = city.marks.filter((_, i) => isBuilt(b, i)).length;
-    h += `<div class="citycard"><div class="sky">${skylineSVG(ci, b)}</div><div class="info"><div><b>${t("c_" + city.key)}</b><span>${t("city_n", ci + 1, TOUR.length)}</span></div>
-      <div class="meter"><i style="width:${done * 25}%"></i></div></div></div>`;
-    h += `<div class="sect">${t("landmarks")}</div>`;
-    h += city.marks.map(([, , key], i) => {
-      const own = isBuilt(b, i), cost = markCost(ci, i), ok = st >= cost;
-      const btn = own ? `<button class="small green mk" disabled><svg class="ic"><use href="#i-check"/></svg>${t("built")}</button>`
-        : `<button class="small mk ${ok ? "green" : "quiet"}" data-build="${i}"><svg class="ic"><use href="#i-star"/></svg>${num(cost)}</button>`;
-      return `<div class="offer${own ? " built" : ""}"><div class="art lm">${oneMarkSVG(ci, i, own)}</div><div><b>${t("l_" + key)}</b><span><span class="coin" style="width:16px;height:16px;vertical-align:-3px"></span> +${num(markReward(ci, i))}</span></div>${btn}</div>`;
-    }).join("");
-    if (!canBuildAny() && city.marks.some((_, i) => !isBuilt(b, i))) h += `<p class="hint" style="text-align:center;margin:0">${t("need_stars")}</p>`;
-  } else h += `<div class="citycard"><div class="sky">${skylineSVG(TOUR.length - 1, 15)}</div><div class="info"><b>${t("tour_done")}</b></div></div>`;
-  h += `<div class="sect">${t("cities")}</div><div class="stamps">` + TOUR.map((c, i) => {
-    const state = i < ci ? "done" : i === ci ? "now" : "locked";
-    const badge = state === "done" ? `<i class="badge"><svg class="ic"><use href="#i-check"/></svg></i>` : state === "locked" ? `<i class="badge"><svg class="ic"><use href="#i-lock"/></svg></i>` : "";
-    return `<div class="stamp ${state}"><div class="sky">${skySVG(c, "20 4 60 56", `<rect x="-10" y="54" width="120" height="10" fill="rgba(20,30,50,.55)"/>` + c.marks.map(([type, color], k) => landmarkSVG(type, color, TOUR_SLOTS[k], 54, 0.5, state === "done" || (state === "now" && isBuilt(b, k)))).join(""))}</div>${badge}<span>${t("c_" + c.key)}</span></div>`;
-  }).join("") + `</div>`;
+  let h = `<div class="citycard"><div class="sky">${depotSceneSVG(b)}</div><div class="info"><div><b>${t("depot_title")}</b><span>${t("depot_progress", done, total)}</span></div>
+    <div class="meter"><i style="width:${done / total * 100}%"></i></div></div></div>`;
+  h += `<div class="sect">${t("depot_items")}</div>`;
+  h += DEPOT.marks.map(([, , key], i) => {
+    const own = isBuilt(b, i), cost = depotCost(i), ok = st >= cost;
+    const btn = own ? `<button class="small green mk" disabled><svg class="ic"><use href="#i-check"/></svg>${t("built")}</button>`
+      : `<button class="small mk ${ok ? "green" : "quiet"}" data-build="${i}"><svg class="ic"><use href="#i-star"/></svg>${num(cost)}</button>`;
+    return `<div class="offer${own ? " built" : ""}"><div class="art lm">${depotItemSVG(i, own)}</div><div><b>${t("d_" + key)}</b><span>${t("dd_" + key)}</span></div>${btn}</div>`;
+  }).join("");
+  h += `<p class="hint" style="text-align:center;margin:0">${done === total ? t("depot_done") : !canBuildAny() ? t("need_stars") : ""}</p>`;
   $("tourBody").innerHTML = h;
 }
 function buildMark(i) {
-  const ci = tourCity(); if (ci >= TOUR.length) return; const b = tourBuilt(), cost = markCost(ci, i);
-  if (isBuilt(b, i)) return; if (stars() < cost) return toast(t("need_stars"));
-  store.set("stars", stars() - cost); const nb = b | (1 << i); store.set("tourBuilt", nb);
-  sfx.win(); renderTour(); renderHome(); addCoins(markReward(ci, i));
-  if (nb === 15) setTimeout(() => showReward("city_done", cityReward(ci), () => {
-    store.set("tourCity", ci + 1); store.set("tourBuilt", 0); renderTour(); renderHome();
-    if (ci + 1 < TOUR.length) toast(t("next_city", t("c_" + TOUR[ci + 1].key)), 2600);
-  }), 500);
+  const b = depotBuilt(); if (isBuilt(b, i)) return; const cost = depotCost(i);
+  if (stars() < cost) return toast(t("need_stars"));
+  store.set("stars", stars() - cost); const nb = b | (1 << i); store.set("depotBuilt", nb);
+  sfx.win(); renderTour(); renderHome(); addCoins(depotReward(i));
+  toast(t("dd_" + DEPOT.marks[i][2]), 3400);
+  if (nb === (1 << DEPOT.marks.length) - 1) setTimeout(() => showReward("depot_done_title", depotCompleteReward(), () => { renderHome(); }), 900);
 }
 function openTour() { if (busy) return; renderTour(); $("tour").hidden = false; }
 function renderCityBar() {
-  const ci = tourCity(), city = TOUR[Math.min(ci, TOUR.length - 1)], b = ci < TOUR.length ? tourBuilt() : 15;
-  $("cityBarSky").innerHTML = skylineSVG(Math.min(ci, TOUR.length - 1), b);
-  $("cityBarName").textContent = t("c_" + city.key);
-  $("cityBarMeter").style.width = (city.marks.filter((_, i) => isBuilt(b, i)).length * 25) + "%";
+  const b = depotBuilt(), done = DEPOT.marks.filter((_, i) => isBuilt(b, i)).length, total = DEPOT.marks.length;
+  $("cityBarSky").innerHTML = depotSceneSVG(b);
+  $("cityBarName").textContent = t("depot_title");
+  $("cityBarMeter").style.width = (done / total * 100) + "%";
   $("cityBarStars").textContent = num(stars());
   $("cityDot").hidden = $("tourDot").hidden = !canBuildAny();
 }
@@ -1782,14 +1816,20 @@ function setScreen(s) {
   screen = s; const home = s === "home"; document.body.dataset.screen = s;
   $("home").hidden = !home; $("board").hidden = home; $("bar").hidden = home;
   $("homeBtn").style.visibility = home ? "hidden" : "visible"; $("titleBox").style.visibility = home ? "hidden" : "visible";
-  if (home) { renderHome(); maybeStarter();
-    if (stars() > 0 && !store.get("tourSeen", false)) { store.set("tourSeen", true); toast(t("tour_intro"), 3800); }
+  if (home) { renderHome(); maybeLetter(); maybeStarter();
+    if ($("letter").hidden && stars() > 0 && !store.get("tourSeen", false)) { store.set("tourSeen", true); toast(t("tour_intro"), 3800); }
     else if (rushOpen() && !store.get("rushSeen", false)) { store.set("rushSeen", true); toast(t("rush_intro"), 3800); }
     maybeRushResult(); }
 }
+// Grandpa's letter, once, before any other popup.
+function maybeLetter() {
+  if (screen === "home" && !store.get("letterSeen", false)) {
+    store.set("letterSeen", true); $("letterBody").textContent = t("letter_body"); $("letter").hidden = false;
+  }
+}
 // The starter pack pops up once, on the home screen, after any other popup is closed.
 function maybeStarter() {
-  if (screen === "home" && $("daily").hidden && starterLeft() > 0 && !store.get("starterSeen", false)) { store.set("starterSeen", true); $("starterHome").click(); }
+  if (screen === "home" && $("daily").hidden && $("letter").hidden && starterLeft() > 0 && !store.get("starterSeen", false)) { store.set("starterSeen", true); $("starterHome").click(); }
 }
 function renderHome() {
   const cur = Math.max(1, store.get("level", 1));
@@ -1833,7 +1873,7 @@ function sagaMap(cur) {
   let d = `M${pos[0][0]} ${pos[0][1] + 60} L${pos[0][0]} ${pos[0][1]}`;
   for (let i = 1; i < n; i++) { const [x0, y0] = pos[i - 1], [x1, y1] = pos[i], my = (y0 + y1) / 2; d += ` C${x0} ${my} ${x1} ${my} ${x1} ${y1}`; }
   // The backdrop is the city of the World Tour: its sky, hills and four landmarks (built ones in colour), green land with trees.
-  const ci = Math.min(tourCity(), TOUR.length - 1), city = TOUR[ci], mask = tourCity() < TOUR.length ? tourBuilt() : 15;
+  const city = DEPOT, mask = depotBuilt();
   $("home").style.background = "";
   const trees = [[34, 300, 1], [330, 268, .8], [312, 452, 1.2], [44, 412, 1.15], [296, 330, .9], [70, 250, .7], [250, 250, .65], [26, 520, 1.3], [338, 540, 1.3]];
   let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-label="${t("level", cur)}">` +
@@ -1866,6 +1906,7 @@ function sagaMap(cur) {
 
 function today() { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2000, 0, 1)) / 86400000); }
 function checkDaily() {
+  if (!store.get("letterSeen", false)) return; // let Grandpa's letter show first, for brand-new players
   const last = store.get("dailyDay", 0); if (last === today()) return;
   const streak = last === today() - 1 ? Math.min(store.get("streak", 0) + 1, 7) : 1;
   store.set("streak", streak); pendingDaily = 20 * streak;
@@ -2052,6 +2093,7 @@ $("homeBtn").onclick = () => { if (!busy) goHome(); };
 $("homeBtn2").onclick = goHome;
 $("gearBtn").onclick = () => { if (busy) return; renderSettings(); $("settings").hidden = false; };
 $("closeSettings").onclick = () => $("settings").hidden = true;
+$("letterOk").onclick = () => { $("letter").hidden = true; checkDaily(); maybeStarter(); };
 $("settings").onclick = ev => { if (ev.target === $("settings")) $("settings").hidden = true; };
 $("restartBtn").onclick = () => { $("settings").hidden = true; if (history.length) breakStreak(); start(level); };
 $("restoreBtn").onclick = () => toast(t("restore_none"));
@@ -2082,10 +2124,10 @@ loop();
 // Splash: the current World Tour city with the logo, shown when the game opens. Tap (after the bar fills) to go to the map.
 function showSplash() {
   if (/[?&]nosplash/.test(location.search)) return;
-  const ci = Math.min(tourCity(), TOUR.length - 1), city = TOUR[ci], HZ = 430, W = 360, H = 640, RD = 500;
+  const city = DEPOT, HZ = 430, W = 360, H = 640, RD = 500;
   const crates = ["#ff5a5a", "#ff5a5a", "#ff5a5a"];
   $("splashArt").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">` +
-    sceneSVG(city, 15, W, H, HZ, { allBuilt: true, markScale: 1.9, sunX: 180, sunY: 330, trees: [[22, 462, 1.1], [52, 452, .8], [338, 458, 1.2], [312, 450, .75]] }) +
+    sceneSVG(city, (1 << DEPOT.marks.length) - 1, W, H, HZ, { allBuilt: true, markScale: 1.9, sunX: 180, sunY: 330, trees: [[22, 462, 1.1], [52, 452, .8], [338, 458, 1.2], [312, 450, .75]] }) +
     `<rect x="0" y="${RD - 34}" width="${W}" height="62" fill="#3d3a5c"/><rect x="0" y="${RD - 34}" width="${W}" height="6" fill="#5c5a7d"/><rect x="0" y="${RD + 22}" width="${W}" height="6" fill="#2b2945"/>` +
     `<line x1="0" y1="${RD - 3}" x2="${W}" y2="${RD - 3}" stroke="#ffd84a" stroke-width="4" stroke-dasharray="18 16"/>` +
     `<g class="dust" fill="#fff"><circle cx="78" cy="${RD + 6}" r="10"/><circle cx="64" cy="${RD}" r="7"/></g>` +
@@ -2094,7 +2136,7 @@ function showSplash() {
   $("spLogo").src = fa() ? "logo-fa.png" : "logo-en.png";
   $("spSub").textContent = fa() ? "پازل مرتب‌سازی بار" : "Sort the cargo puzzle";
   document.querySelector("#splash .mini").innerHTML = truckSVG(0, 0, 1, "#4f8dff", "#ffc21f");
-  $("spCity").textContent = t("c_" + city.key);
+  $("spCity").textContent = t("depot_title");
   $("spTap").textContent = fa() ? "برای شروع بزنید" : "Tap to start";
   const sp = $("splash"); sp.hidden = false;
   let ready = false; setTimeout(() => ready = true, 1700);
