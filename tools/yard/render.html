@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body style="margin:0;background:transparent">
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+// One fixed isometric camera for everything: yaw 45 deg, pitch 30 deg, orthographic.
+// PX = pixels per world unit, the same for every render, so sprites line up on one grid.
+const YAW = Math.PI / 4, PITCH = Math.PI / 6;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const loader = new GLTFLoader(), cache = {};
+async function load(url) { if (!cache[url]) cache[url] = await loader.loadAsync(url); return cache[url].scene.clone(true); }
+
+// Recolors the palette texture: low-saturation light cells -> wall color, dark ones -> roof color,
+// keeping the original lightness steps so shading still reads. Colored accents stay as they are.
+const recolorCache = {};
+function recolorMap(tex, rc, key) {
+  if (recolorCache[key + tex.uuid]) return recolorCache[key + tex.uuid];
+  const img = tex.image, cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height;
+  const g = cv.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, cv.width, cv.height), px = d.data;
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const W = hex(rc.wall || "#f2e6d0"), Rf = hex(rc.roof || "#d9584a"), T = rc.trim ? hex(rc.trim) : null;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L = (mx + mn) / 510, S = mx ? (mx - mn) / mx : 0;
+    if (S > 0.28) continue;                       // a real color (orange, green, blue glass...) - keep
+    let base, k;
+    if (L > 0.62) { base = W; k = 0.82 + (L - 0.62) * 0.6; }        // light grey -> wall
+    else if (L > 0.32) { base = T || Rf; k = 0.75 + (L - 0.32) * 0.9; } // mid grey -> trim (or roof)
+    else { base = Rf; k = 0.55 + L * 0.9; }                          // dark grey -> roof
+    px[i] = Math.min(255, base[0] * k); px[i + 1] = Math.min(255, base[1] * k); px[i + 2] = Math.min(255, base[2] * k);
+  }
+  g.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.flipY = tex.flipY; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = tex.magFilter; t.minFilter = tex.minFilter; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT;
+  return recolorCache[key + tex.uuid] = t;
+}
+function camDir() { return new THREE.Vector3(Math.cos(PITCH) * Math.sin(YAW), Math.sin(PITCH), Math.cos(PITCH) * Math.cos(YAW)); }
+
+// Renders a scene description to a transparent PNG.
+// items: [{url, x, z, rot (deg), scale, tint, y}], opts: {px, w, h, center:[x,z], ground: bool, shadow: bool}
+window.renderScene = async (items, opts = {}) => {
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a82b0, 1.25));
+  const sun = new THREE.DirectionalLight(0xfff2dd, 2.1); sun.position.set(-6, 12, 8);
+  if (opts.shadow !== false) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -30; c.right = c.top = 30; c.near = 0.5; c.far = 80; sun.shadow.bias = -0.0005; sun.shadow.radius = 3; }
+  scene.add(sun); scene.add(sun.target);
+  const group = new THREE.Group(); scene.add(group);
+  for (const it of items) {
+    if (it.shape) { // simple ground pieces: {shape:"box", x,z, w,d, h, color, y}
+      const g = new THREE.Mesh(new THREE.BoxGeometry(it.w, it.h || 0.02, it.d), new THREE.MeshStandardMaterial({ color: it.color, roughness: 1 }));
+      g.position.set(it.x || 0, (it.y || 0) + (it.h || 0.02) / 2, it.z || 0); g.rotation.y = (it.rot || 0) * Math.PI / 180;
+      g.receiveShadow = true; g.castShadow = !!it.cast; group.add(g); continue;
+    }
+    const m = await load(it.url);
+    m.position.set(it.x || 0, it.y || 0, it.z || 0); m.rotation.y = (it.rot || 0) * Math.PI / 180; m.scale.setScalar(it.scale || 1);
+    if (it.recolor) { const key = JSON.stringify(it.recolor); m.traverse(o => { if (o.isMesh && o.material.map) { o.material = o.material.clone(); o.material.map = recolorMap(o.material.map, it.recolor, key); } }); }
+    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
+      if (it.tint || it.grey) { o.material = o.material.clone(); if (it.grey) { o.material.color = new THREE.Color(0xb8b2cc); o.material.map = null; } else o.material.color.multiply(new THREE.Color(it.tint)); } } });
+    group.add(m);
+  }
+  if (opts.shadowCatcher) { // invisible ground that only shows shadows
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.28 }));
+    g.rotation.x = -Math.PI / 2; g.receiveShadow = true; scene.add(g);
+  }
+  // Fit: either fixed frame (w,h,center) or auto bounds.
+  const px = opts.px || 64, dir = camDir();
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 200);
+  let w, h, cx, cy, cz;
+  if (opts.w) { w = opts.w; h = opts.h; [cx, cz] = opts.center || [0, 0]; cy = opts.centerY || 0; }
+  else {
+    const box = new THREE.Box3().setFromObject(group);
+    cam.position.copy(dir); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+    const pts = []; for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) pts.push(new THREE.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse));
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y), pad = 0.15;
+    const minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad, minY = Math.min(...ys) - pad, maxY = Math.max(...ys) + pad;
+    w = Math.ceil((maxX - minX) * px); h = Math.ceil((maxY - minY) * px);
+    const mid = new THREE.Vector3((minX + maxX) / 2, (minY + maxY) / 2, 0).applyMatrix4(cam.matrixWorld);
+    cx = mid.x; cy = mid.y; cz = mid.z;
+  }
+  const hw = w / px / 2, hh = h / px / 2;
+  cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh;
+  const target = new THREE.Vector3(cx, cy, cz);
+  cam.position.copy(target).add(dir.clone().multiplyScalar(50)); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  sun.target.position.copy(target); sun.position.copy(target).add(new THREE.Vector3(-8, 14, 10));
+  renderer.setSize(w, h, false); renderer.setClearColor(0x000000, 0); renderer.render(scene, cam);
+  // Screen position of the world origin of each item's anchor (for placing hotspots/labels).
+  const project = v => { const p = new THREE.Vector3(...v).project(cam); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; };
+  const anchors = (opts.anchors || []).map(a => project(a));
+  return { png: renderer.domElement.toDataURL("image/png"), w, h, anchors };
+};
+window.ready = true;
+</script></body></html>

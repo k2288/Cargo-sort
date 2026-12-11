@@ -3,7 +3,7 @@
 The browser version has no store: no shop, no coin packs, no starter pack, no piggy bank, no
 ads (the free daily gift opens without one) and no developer tools. Run: python3 web/build.py
 """
-import os, re
+import os, re, json
 
 here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, "..", "web-preview", "index.html"), encoding="utf-8").read()
@@ -42,6 +42,11 @@ src = src.replace("<title>Barchin · بارچین</title>", f'<title>Barchin · 
 for n in ("fa", "en"):
     data = open(os.path.join(here, "..", "web-preview", f"logo-{n}.png"), "rb").read()
     src = src.replace(f'"logo-{n}.png"', '"data:image/png;base64,' + base64.b64encode(data).decode() + '"')
+# Yard art (tools/yard renders it): embed every sprite.
+yard = os.path.join(here, "..", "web-preview", "yard")
+uris = {f[:-5]: "data:image/webp;base64," + base64.b64encode(open(os.path.join(yard, f), "rb").read()).decode() for f in sorted(os.listdir(yard)) if f.endswith(".webp")}
+src = src.replace('const yimg = n => "yard/" + n + ".webp";', "const YIMG = " + json.dumps(uris) + ";\nconst yimg = n => YIMG[n];", 1)
+assert "const YIMG" in src, "yard image hook not found"
 open(os.path.join(here, "index.html"), "w", encoding="utf-8").write(src)
 print("web/index.html written,", len(src), "bytes")
 

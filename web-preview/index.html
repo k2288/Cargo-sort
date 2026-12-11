@@ -229,13 +229,15 @@ button.switch[aria-checked="true"]::after { inset-inline-start: 34px; }
 .offer .art.lm { background: none; }
 .offer.built { opacity: .75; }
 .home.yard .citybar, .home.yard #idleChip, .home.yard #playBtn { display: none; }
-.home.yard { background: #8c86a6 !important; }
+.home.yard { background: #7cc957 !important; }
 .ybld { cursor: pointer; transform-box: fill-box; transform-origin: 50% 100%; }
 .ybld.ytap { animation: ytap .28s ease-out; }
 @keyframes ytap { 40% { transform: scale(1.06, .94); } 70% { transform: scale(.97, 1.03); } }
 .yfull { animation: blink 1s ease-in-out infinite; }
 .ybob { animation: ybob 2.4s ease-in-out infinite; }
 @keyframes ybob { 50% { transform: translateY(-4px); } }
+.ydrv { animation: ydrv 12s linear infinite; }
+@keyframes ydrv { from { transform: translate(var(--x0), var(--y0)); } to { transform: translate(var(--x1), var(--y1)); } }
 .ypatrol { animation: ypatrol 8.4s linear infinite; }
 @keyframes ypatrol { from { transform: translateX(-70px); } to { transform: translateX(400px); } }
 .ytruck { animation: ydrive 7s ease-in-out infinite; transform-box: fill-box; }
@@ -1839,7 +1841,7 @@ function custIcon(key, x, y, k = 1) {
 }
 function ordersSVG() {
   if (!ordersOpen()) return "";
-  const list = store.get("orders", []) || [], xs = [64, 180, 296], y = 120;
+  const list = store.get("orders", []) || [], xs = [94, 180, 266], y = 76;
   return list.map((o, i) => {
     const x = xs[i];
     if (!o) {
@@ -1851,11 +1853,11 @@ function ordersSVG() {
     const shown = o.need.slice(0, 3), x0 = x - (o.need.length > 3 ? 40 : shown.length < 3 ? 16 : 30);
     const chips = shown.map(([c, n], k) => `<g transform="translate(${x0 + k * 28} ${y + 33})">${crateSVG(-6, -6, 12, COLORS[c])}</g>${tx(x0 + k * 28 + 13, y + 49, "×" + num(n), 10)}`).join("") +
       (o.need.length > 3 ? tx(x + 41, y + 41, "+" + num(o.need.length - 3), 11) : "");
-    return `<g class="ybld ybob" data-go="order-${i}" style="animation-delay:${-i * .7}s">
+    return `<g transform="translate(${x} ${y}) scale(.8) translate(${-x} ${-y})"><g class="ybld ybob" data-go="order-${i}" style="animation-delay:${-i * .7}s">
       <path d="M${x - 52} ${y + 6} q0 -6 6 -6 h92 q6 0 6 6 v48 q0 6 -6 6 h-40 l-6 8 l-6 -8 h-40 q-6 0 -6 -6 Z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
       ${custIcon(o.cust, x - 38, y + 14, .75)}${tx(x - 6, y + 19, t("cu_" + o.cust), 11.5)}
       <circle cx="${x + 26}" cy="${y + 14}" r="7.5" fill="#ffd23a" stroke="#b5760a" stroke-width="2"/>${tx(x + 42, y + 18.5, num(o.reward), 11, "#8a4a00")}
-      <line x1="${x - 44}" y1="${y + 25}" x2="${x + 44}" y2="${y + 25}" stroke="#e6e0f5" stroke-width="1.5"/>${chips}</g>`;
+      <line x1="${x - 44}" y1="${y + 25}" x2="${x + 44}" y2="${y + 25}" stroke="#e6e0f5" stroke-width="1.5"/>${chips}</g></g>`;
   }).join("");
 }
 function mmss(ms) { const x = Math.ceil(ms / 1000); return num(String(Math.floor(x / 60)).padStart(2, "0")) + ":" + num(String(x % 60).padStart(2, "0")); }
@@ -2065,90 +2067,74 @@ function ypill(cx, y, text, fill, edge, opts = {}) {
     (opts.dot ? `<circle cx="${cx + w / 2 - 3}" cy="${y - h + 2}" r="6" fill="#e8473a" stroke="#fff" stroke-width="2"/>` : "") + `</g>`;
 }
 function ylock(cx, cy) { return `<circle cx="${cx}" cy="${cy}" r="13" fill="rgba(43,17,112,.75)"/><use href="#i-lock" x="${cx - 8}" y="${cy - 9}" width="16" height="16" fill="#fff"/>`; }
+const YARD = /*YARD*/{"w":880,"h":1520,"px":88,"sprites":{"office":{"x":186,"y":362,"w":237,"h":158,"depth":-10.5},"scale":{"x":548,"y":418,"w":214,"h":137,"depth":-8.6},"dock":{"x":295,"y":612,"w":363,"h":216,"depth":-1.6},"garage":{"x":159,"y":928,"w":232,"h":161,"depth":6.4},"garage-off":{"x":159,"y":928,"w":232,"h":161,"depth":6.4},"fuel":{"x":505,"y":935,"w":293,"h":172,"depth":7.6},"fuel-off":{"x":505,"y":935,"w":293,"h":172,"depth":7.6},"shop":{"x":346,"y":1134,"w":230,"h":120,"depth":13.4},"deco1":{"x":0,"y":0,"w":880,"h":231,"depth":-18.4},"deco1-ghost":{"x":0,"y":0,"w":880,"h":231,"depth":-18.4},"deco2":{"x":336,"y":774,"w":266,"h":334,"depth":4.6},"deco2-ghost":{"x":336,"y":774,"w":266,"h":334,"depth":4.6},"deco3":{"x":561,"y":749,"w":115,"h":63,"depth":-0.4},"deco3-ghost":{"x":561,"y":749,"w":115,"h":63,"depth":-0.4},"deco4":{"x":330,"y":1025,"w":73,"h":53,"depth":8.0},"deco4-ghost":{"x":330,"y":1025,"w":73,"h":53,"depth":8.0},"deco5":{"x":140,"y":485,"w":299,"h":75,"depth":-9.0},"deco5-ghost":{"x":140,"y":485,"w":299,"h":75,"depth":-9.0},"deco7":{"x":676,"y":256,"w":126,"h":99,"depth":-15.0},"deco7-ghost":{"x":676,"y":256,"w":126,"h":99,"depth":-15.0},"gift":{"x":404,"y":369,"w":115,"h":75,"depth":-12.2},"truck0":{"x":398,"y":858,"w":126,"h":83,"ax":42.0,"ay":59.7},"truck90":{"x":396,"y":858,"w":107,"h":82,"ax":44.0,"ay":59.7},"truck180":{"x":396,"y":869,"w":108,"h":73,"ax":44.0,"ay":48.7},"truck270":{"x":398,"y":869,"w":126,"h":72,"ax":42.0,"ay":48.7}},"roads":{"x":[[-804.5,295.5],[1684.5,1540.0]],"z":[[1684.5,295.5],[-804.5,1540.0]],"cross":[440.0,917.7]}}/*END*/;
+const yimg = n => "yard/" + n + ".webp";
+// The yard in isometric art: a rendered background plus one sprite per building / decoration (tools/yard).
+// Labels are drawn in 360-wide units on top (F = scale from the 880-wide art).
 function yardSVG(cur) {
-  const W = 360, H = 780, HZ = 196, b = depotBuilt(), on = i => isBuilt(b, i), lv = st => stLevel(st.key), open = st => stOpen(st);
+  const F = YARD.w / 360, S = YARD.sprites, b = depotBuilt(), on = i => isBuilt(b, i), lv = st => stLevel(st.key), open = st => stOpen(st);
   const [dockSt, garSt, fuelSt] = STATIONS;
-  const sky = `<defs><linearGradient id="ysky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b8df0"/><stop offset=".7" stop-color="#ffb38a"/><stop offset="1" stop-color="#ffd59a"/></linearGradient>
-    <linearGradient id="ygr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe05f"/><stop offset="1" stop-color="#3f9a45"/></linearGradient></defs>
-    <rect width="${W}" height="${H}" fill="url(#ysky)"/><circle cx="292" cy="96" r="30" fill="#fff6c8" opacity=".9"/>
-    <g fill="#fff" opacity=".85"><ellipse cx="70" cy="70" rx="34" ry="12"/><ellipse cx="88" cy="60" rx="20" ry="13"/><ellipse cx="210" cy="118" rx="26" ry="9"/></g>
-    <path d="${hillPath(W, HZ - 6, 26, 1.4, 1, H)}" fill="#b07ad8" opacity=".55"/>
-    ${landmarkSVG("watertower", DEPOT.marks[7][1], 36, HZ + 4, .9, on(7))}${landmarkSVG("billboard", DEPOT.marks[8][1], 300, HZ + 4, .9, on(8))}
-    ${on(8) ? `<text x="309" y="${HZ - 32}" text-anchor="middle" font-size="9" fill="#2b1170" style="font-family:var(--display)">${t("depot_title")}</text>` : ""}
-    <path d="${hillPath(W, HZ + 6, 8, 1.2, 3, H)}" fill="url(#ygr)"/>`;
-  // The yard: an asphalt lot, a road coming in from the horizon through the gate.
-  const lot = `<path d="M18 262 L342 262 L360 780 L0 780 Z" fill="#8c86a6"/><path d="M18 262 L342 262 L344 270 L16 270 Z" fill="#a39dbd"/>
-    <path d="M168 ${HZ + 8} L192 ${HZ + 8} L214 262 L146 262 Z" fill="#6f6a8c"/><path d="M180 ${HZ + 12} L180 258" stroke="#ffd84a" stroke-width="2" stroke-dasharray="6 6"/>
-    <g opacity=".35" stroke="#fff" stroke-width="2"><path d="M40 470 h40 M100 470 h40 M220 470 h40 M280 470 h40"/></g>`;
-  const fence = on(1) ? `<g fill="#8a6a3f">${Array.from({ length: 14 }, (_, i) => i === 6 || i === 7 ? "" : `<rect x="${14 + i * 24}" y="238" width="4" height="26"/>`).join("")}<rect x="12" y="243" width="140" height="4"/><rect x="12" y="254" width="140" height="4"/><rect x="208" y="243" width="140" height="4"/><rect x="208" y="254" width="140" height="4"/></g>`
-    : `<g fill="rgba(255,255,255,.2)"><rect x="12" y="243" width="140" height="4"/><rect x="208" y="243" width="140" height="4"/></g>`;
-  const gate = on(0) ? `<g><rect x="140" y="214" width="7" height="50" fill="#5c3a1a"/><rect x="213" y="214" width="7" height="50" fill="#5c3a1a"/><rect x="132" y="204" width="96" height="22" rx="5" fill="#e9a23a" stroke="${INK}" stroke-width="2.5"/>
-      <text x="180" y="220" text-anchor="middle" font-size="12" fill="#fff" stroke="#8a4a00" stroke-width="2.5" paint-order="stroke" style="font-family:var(--display)">${t("depot_title")}</text></g>`
-    : `<g fill="rgba(255,255,255,.22)"><rect x="140" y="214" width="7" height="50"/><rect x="213" y="214" width="7" height="50"/><rect x="132" y="204" width="96" height="22" rx="5"/></g>`;
-  // A truck drives in from the horizon and back, on a loop (only once the dock is running).
-  const traffic = lv(dockSt) ? `<g class="ytruck"><g transform="translate(160 236) scale(.09)">${truckSVG(0, 0, 1, "#ff5a5a", "#ffc21f", ["#4f8dff", "#5fcf55"])}</g></g>` : "";
+  const top = n => [(S[n].x + S[n].w / 2) / F, S[n].y / F], img = (n, extra = "") => `<image href="${yimg(n)}" x="${S[n].x}" y="${S[n].y}" width="${S[n].w}" height="${S[n].h}" ${extra}/>`;
+  // Sprites back to front.
+  const layers = [];
+  const add = (depth, svg) => layers.push([depth, svg]);
+  add(-10.5, `<g class="ybld" data-go="office">${img("office")}</g>`);
+  add(-8.6, `<g class="ybld" data-go="scale">${img("scale")}</g>`);
+  add(-1.6, `<g class="ybld" data-go="play">${img("dock")}</g>`);
+  add(6.4, `<g class="ybld" data-go="st-garage">${img(lv(garSt) ? "garage" : "garage-off", lv(garSt) || open(garSt) ? "" : 'opacity=".85"')}</g>`);
+  add(7.6, `<g class="ybld" data-go="st-fuel">${img(lv(fuelSt) ? "fuel" : "fuel-off", lv(fuelSt) || open(fuelSt) ? "" : 'opacity=".85"')}</g>`);
+  add(13.4, `<g class="ybld" data-go="shop">${img("shop")}</g>`);
+  add(-12.2, `<g class="ybld" data-go="gift">${img("gift")}</g>`);
+  for (const k of [1, 2, 3, 4, 5, 7]) if (S["deco" + k]) add(S["deco" + k].depth, on(k) ? img("deco" + k) : img("deco" + k + "-ghost", 'opacity=".38"'));
+  // Trucks on the two roads: one per running station, both directions.
+  const running = STATIONS.filter(st => lv(st) > 0), R = YARD.roads;
+  const drive = (i) => {
+    const alongX = i % 2 === 0, fwd = i < 2, [p0, p1] = alongX ? R.x : R.z, rot = alongX ? (fwd ? 90 : 270) : (fwd ? 0 : 180);
+    const d = [p1[0] - p0[0], p1[1] - p0[1]], len = Math.hypot(...d), n = [-d[1] / len * 20, d[0] / len * 20], side = fwd ? 1 : -1;
+    const a = fwd ? p0 : p1, z = fwd ? p1 : p0, t = S["truck" + rot];
+    return `<g class="ydrv" style="--x0:${(a[0] + n[0] * side).toFixed(0)}px;--y0:${(a[1] + n[1] * side).toFixed(0)}px;--x1:${(z[0] + n[0] * side).toFixed(0)}px;--y1:${(z[1] + n[1] * side).toFixed(0)}px;animation-delay:${-i * 3.1}s">
+      <image href="${yimg("truck" + rot)}" x="${-t.ax}" y="${-t.ay}" width="${t.w}" height="${t.h}"/></g>`;
+  };
+  add(3.6, running.map((_, i) => drive(i)).join(""));
+  layers.sort((p, q) => p[0] - q[0]);
 
-  // Back row: office (depot), Loti's doghouse, scale house (challenge).
+  // Labels, in 360 units.
+  const [ox, oy] = top("office"), [sx, sy] = top("scale"), [dx, dy] = top("dock"), [shx, shy] = top("shop"), [gx, gy] = top("gift");
   const officeDot = canBuildAny() || STATIONS.some(st => open(st) && lv(st) < STATION_MAX && coins >= stCost(st, lv(st)));
-  const office = `<g class="ybld" data-go="office"><ellipse cx="72" cy="332" rx="62" ry="8" fill="rgba(20,10,60,.25)"/>
-    <rect x="16" y="270" width="112" height="62" rx="4" fill="#f4d7a6" stroke="${INK}" stroke-width="2.5"/><path d="M8 274 L72 238 L136 274 Z" fill="#d94f4f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect x="58" y="296" width="24" height="36" rx="3" fill="#8a5a2b" stroke="${INK}" stroke-width="2"/><rect x="26" y="286" width="22" height="18" rx="2" fill="#bfe9ff" stroke="${INK}" stroke-width="2"/><rect x="94" y="286" width="22" height="18" rx="2" fill="#bfe9ff" stroke="${INK}" stroke-width="2"/>
-    ${on(6) ? `<rect x="71" y="200" width="3" height="40" fill="#5c5470"/><path d="M74 202 L96 209 L74 216 Z" fill="#d94f4f"/>` : ""}
-    ${on(5) ? landmarkSVG("bench", DEPOT.marks[5][1], 146, 334, .55, true) : ""}
-    ${ypill(72, 236, t("y_office", DEPOT.marks.filter((_, i) => on(i)).length, DEPOT.marks.length), "#8f5be8", "#4a22a0", { dot: officeDot })}</g>`;
   const scaleDot = store.get("challengeDay", 0) !== today();
-  const scale = `<g class="ybld" data-go="scale"><ellipse cx="288" cy="332" rx="58" ry="8" fill="rgba(20,10,60,.25)"/>
-    <rect x="236" y="322" width="104" height="10" rx="2" fill="#5c5470" stroke="${INK}" stroke-width="2"/>
-    <rect x="300" y="276" width="44" height="50" rx="3" fill="#cfe3f2" stroke="${INK}" stroke-width="2.5"/><rect x="296" y="268" width="52" height="10" rx="3" fill="#43b3cc" stroke="${INK}" stroke-width="2.5"/>
-    <rect x="308" y="286" width="28" height="16" rx="2" fill="#bfe9ff" stroke="${INK}" stroke-width="2"/><circle cx="262" cy="300" r="14" fill="#fff" stroke="${INK}" stroke-width="2.5"/><path d="M262 300 L270 292" stroke="#e8473a" stroke-width="2.5"/>
-    <use href="#i-trophy" x="${314}" y="${304}" width="16" height="16" fill="#ffb21f"/>
-    ${ypill(292, 262, t("y_scale"), scaleDot ? "#35b84a" : "#7f78a0", scaleDot ? "#1d7a31" : "#4a4466", { dot: scaleDot })}</g>`;
-  const dog = `<g class="ybld" data-go="loti"><path d="M182 334 L182 306 L200 292 L218 306 L218 334 Z" fill="#c0392b" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M192 334 v-14 a8 8 0 0 1 16 0 v14 Z" fill="#3a2350"/>
-    ${lotiSVG(160, 336, 1, idleRate() ? "happy" : "idle")}</g>`;
-
-  // Middle row: the loading dock = PLAY. Its pill shows the next level.
   const kind = isBoss(cur) ? "boss" : isBonus(cur) ? "bonus" : isHard(cur) ? "hard" : "";
   const [pf, pe] = { boss: ["#9b4dff", "#3a1088"], bonus: ["#ffb21f", "#b5560a"], hard: ["#ff4d3d", "#9c1c12"] }[kind] || ["#3fcf55", "#1f7f35"];
-  const bay = x => `<rect x="${x}" y="392" width="44" height="48" rx="3" fill="#3a3550" stroke="${INK}" stroke-width="2"/>${[0, 1, 2, 3].map(k => `<rect x="${x + 3}" y="${396 + k * 11}" width="38" height="3" fill="#5c5470"/>`).join("")}`;
-  const dock = `<g class="ybld" data-go="play"><ellipse cx="180" cy="452" rx="130" ry="10" fill="rgba(20,10,60,.25)"/>
-    <rect x="56" y="362" width="248" height="80" rx="4" fill="#4f8dff" stroke="${INK}" stroke-width="2.5"/><rect x="48" y="350" width="264" height="16" rx="4" fill="#2f63c8" stroke="${INK}" stroke-width="2.5"/>
-    ${bay(74)}${bay(158)}${bay(242)}<rect x="56" y="438" width="248" height="10" fill="#8a8aa6" stroke="${INK}" stroke-width="2"/>
-    <g transform="translate(166 446) scale(.17) translate(-200 0)">${truckSVG(0, 0, 1, "#ff5a5a", "#ffc21f", ["#ffc21f", "#4f8dff", "#5fcf55"])}</g>
-    ${crateSVG(84, 422, 16, "#ff5a5a")}${crateSVG(101, 422, 16, "#ffc21f")}${crateSVG(92, 406, 16, "#a46cf5")}${crateSVG(270, 422, 16, "#5fcf55")}
-    <circle cx="180" cy="${kind === "boss" ? 330 : 330}" r="0"/>
-    ${ypill(180, 350, t("level", cur), pf, pe, { big: true })}
-    ${kind ? ypill(180, 312, t("play_" + kind), pe, INK) : ""}
-    <path d="M171 ${kind ? 276 : 300} h18 l-9 13z" fill="#fff" stroke="${pe}" stroke-width="2.5" stroke-linejoin="round"><animateTransform attributeName="transform" type="translate" values="0 0;0 6;0 0" dur="1s" repeatCount="indefinite"/></path>
-    ${kind === "boss" ? `<use href="#i-crown" x="166" y="${kind ? 250 : 276}" width="28" height="28" fill="#ffd23a" stroke="#7a3d00" stroke-width="1.6"/>` : ""}</g>`;
-  const lamps = on(2) ? landmarkSVG("lamp", DEPOT.marks[2][1], 30, 452, .8, true) + landmarkSVG("lamp", DEPOT.marks[2][1], 330, 452, .8, true) : "";
-  const fork = on(3) ? landmarkSVG("forklift", DEPOT.marks[3][1], 330, 486, .8, true) : "";
-  const tires = on(4) ? landmarkSVG("tires", DEPOT.marks[4][1], 128, 560, .55, true) : "";
-  const bank = Math.floor(idleBank()), full = idleRate() && idleBank() >= idleRate() * IDLE_CAP_H - .5;
-  const bubble = idleRate() ? `<g class="ybld${full ? " yfull" : ""}" data-go="collect"><circle cx="304" cy="348" r="21" fill="#fff" stroke="#b5760a" stroke-width="3"/><circle cx="304" cy="342" r="9" fill="#ffd23a" stroke="#b5760a" stroke-width="2"/>
-    <text x="304" y="362" text-anchor="middle" font-size="10.5" fill="#6a3a00" style="font-family:var(--display)">${num(bank)}</text></g>` : "";
-
-  // Front row: garage (station), shop kiosk, fuel station (station), mailbox (free gift).
-  const station = (st, x, art) => { const L = lv(st), op = open(st);
-    return `<g class="ybld" data-go="st-${st.key}" ${L ? "" : 'opacity="' + (op ? ".95" : ".8") + '"'}>${art(L ? st.color : op ? "#c9c3dd" : "#9a93b8")}
-      ${!op ? ylock(x, 520) : ""}${L ? `<circle cx="${x + 40}" cy="518" r="12" fill="#ffd23a" stroke="${INK}" stroke-width="2"/><text x="${x + 40}" y="523" text-anchor="middle" font-size="13" fill="${INK}" style="font-family:var(--display)">${num(L)}</text>` : ""}${ypill(x, 488, op ? (L ? t("st_" + st.key) : t("y_build", t("st_" + st.key))) : t("level", st.unlock), op ? (L ? st.color : "#35b84a") : "#7f78a0", op ? INK : "#4a4466", { dot: op && L < STATION_MAX && coins >= stCost(st, L) })}</g>`; };
-  const garage = station(garSt, 64, c => `<ellipse cx="64" cy="566" rx="56" ry="7" fill="rgba(20,10,60,.25)"/><path d="M14 566 V510 L64 486 L114 510 V566 Z" fill="${c}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect x="34" y="522" width="60" height="44" fill="#3a3550" stroke="${INK}" stroke-width="2"/>${[0, 1, 2, 3].map(k => `<rect x="36" y="${527 + k * 10}" width="56" height="3" fill="#5c5470"/>`).join("")}`);
-  const fuel = station(fuelSt, 296, c => `<ellipse cx="296" cy="566" rx="56" ry="7" fill="rgba(20,10,60,.25)"/><rect x="246" y="498" width="100" height="12" rx="3" fill="${c}" stroke="${INK}" stroke-width="2.5"/>
-    <rect x="254" y="510" width="6" height="56" fill="#5c5470"/><rect x="332" y="510" width="6" height="56" fill="#5c5470"/><rect x="284" y="528" width="24" height="38" rx="3" fill="#ff5a5a" stroke="${INK}" stroke-width="2"/><rect x="289" y="534" width="14" height="9" fill="#bfe9ff"/>`);
-  const shop = `<g class="ybld" data-go="shop"><ellipse cx="180" cy="572" rx="44" ry="6" fill="rgba(20,10,60,.25)"/><rect x="146" y="526" width="68" height="46" rx="3" fill="#ffe2b8" stroke="${INK}" stroke-width="2.5"/>
-    <path d="M140 514 H220 L214 530 H146 Z" fill="#ff5a8a" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>${[0, 1, 2, 3].map(k => `<path d="M${150 + k * 18} 514 h9 l-1.5 16 h-9 Z" fill="#fff" opacity=".85"/>`).join("")}
-    <rect x="156" y="538" width="48" height="20" rx="3" fill="#bfe9ff" stroke="${INK}" stroke-width="2"/><use href="#i-cart" x="171" y="539" width="18" height="18" fill="#8f5be8"/>
-    ${ypill(180, 510, t("shop"), "#ff5a8a", "#9c1c4a")}</g>`;
-  const mail = `<g class="ybld" data-go="gift"><rect x="226" y="440" width="4" height="22" fill="#5c5470"/><rect x="216" y="426" width="24" height="16" rx="7" fill="#4f8dff" stroke="${INK}" stroke-width="2"/>
-    ${chestReady() ? `<rect x="238" y="420" width="3" height="12" fill="#e8473a"/><rect x="238" y="420" width="9" height="6" fill="#e8473a"/><circle cx="240" cy="424" r="0"/>` : ""}</g>`;
-  // Front road: one truck per running station drives past - the depot visibly "working".
-  const running = STATIONS.filter(st => lv(st) > 0), cols = [["#4f8dff", "#ffc21f"], ["#ff8a3a", "#4f8dff"], ["#5fcf55", "#ff5a5a"]];
-  const road = `<rect x="0" y="600" width="${W}" height="56" fill="#56537a"/><rect x="0" y="600" width="${W}" height="5" fill="#6f6a8c"/><rect x="0" y="651" width="${W}" height="5" fill="#3d3a5c"/>
-    <line x1="0" y1="628" x2="${W}" y2="628" stroke="#ffd84a" stroke-width="3" stroke-dasharray="16 14"/>` +
-    running.map((st, i) => `<g class="ypatrol" style="animation-delay:${-i * 2.8}s"><g transform="translate(0 ${i % 2 ? 646 : 626}) scale(.13)">${truckSVG(0, 0, 1, cols[i][0], cols[i][1], [st.color, st.color])}</g></g>`).join("") +
-    (running.length ? "" : `<text x="180" y="618" text-anchor="middle" font-size="11" fill="rgba(255,255,255,.7)" style="font-family:var(--display)">${t("y_road_empty")}</text>`);
+  let ui = ypill(ox, oy + 4, t("y_office", DEPOT.marks.filter((_, i) => on(i)).length, DEPOT.marks.length), "#8f5be8", "#4a22a0", { dot: officeDot });
+  if (on(6)) ui += `<g transform="translate(${ox + 22} ${oy + 14})"><rect x="0" y="-26" width="2.4" height="28" fill="#5c5470"/><path d="M2.4 -26 L20 -20 L2.4 -14 Z" fill="#d94f4f"/></g>`;
+  ui += ypill(sx, sy + 4, t("y_scale"), scaleDot ? "#35b84a" : "#7f78a0", scaleDot ? "#1d7a31" : "#4a4466", { dot: scaleDot });
+  ui += `<g class="ybld" data-go="play">${ypill(dx, dy + 10, t("level", cur), pf, pe, { big: true })}${kind ? ypill(dx, dy - 22, t("play_" + kind), pe, INK) : ""}
+    <path d="M${dx - 9} ${dy - (kind ? 58 : 34)} h18 l-9 13z" fill="#fff" stroke="${pe}" stroke-width="2.5" stroke-linejoin="round"><animateTransform attributeName="transform" type="translate" values="0 0;0 6;0 0" dur="1s" repeatCount="indefinite"/></path>
+    ${kind === "boss" ? `<use href="#i-crown" x="${dx - 14}" y="${dy - 86}" width="28" height="28" fill="#ffd23a" stroke="#7a3d00" stroke-width="1.6"/>` : ""}</g>`;
+  if (idleRate()) { const full = idleBank() >= idleRate() * IDLE_CAP_H - .5, bx = dx + 74, by = dy + 26;
+    ui += `<g class="ybld${full ? " yfull" : ""}" data-go="collect"><circle cx="${bx}" cy="${by}" r="20" fill="#fff" stroke="#b5760a" stroke-width="3"/><circle cx="${bx}" cy="${by - 6}" r="8.5" fill="#ffd23a" stroke="#b5760a" stroke-width="2"/>
+      <text x="${bx}" y="${by + 13}" text-anchor="middle" font-size="10.5" fill="#6a3a00" style="font-family:var(--display)">${num(Math.floor(idleBank()))}</text></g>`; }
+  for (const [st, name] of [[garSt, "garage"], [fuelSt, "fuel"]]) {
+    const [x, y] = top(name), L = lv(st), op = open(st);
+    if (!op) ui += ylock(x, y + 34);
+    if (L) ui += `<circle cx="${x + 30}" cy="${y + 26}" r="12" fill="#ffd23a" stroke="${INK}" stroke-width="2"/><text x="${x + 30}" y="${y + 31}" text-anchor="middle" font-size="13" fill="${INK}" style="font-family:var(--display)">${num(L)}</text>`;
+    ui += ypill(x, y + 4, op ? (L ? t("st_" + st.key) : t("y_build", t("st_" + st.key))) : t("level", st.unlock), op ? (L ? st.color : "#35b84a") : "#7f78a0", op ? INK : "#4a4466", { dot: op && L < STATION_MAX && coins >= stCost(st, L) });
+  }
+  ui += ypill(shx, shy + 4, t("shop"), "#ff5a8a", "#9c1c4a");
+  if (chestReady()) ui += `<g class="ybld" data-go="gift"><circle cx="${gx + 16}" cy="${gy + 2}" r="12" fill="#e8473a" stroke="#fff" stroke-width="2.5"/><use href="#i-gift" x="${gx + 8}" y="${gy - 6}" width="16" height="16" fill="#fff"/></g>`;
+  ui += `<g class="ybld" data-go="loti">${lotiSVG(ox - 46, oy + 70, .95, idleRate() ? "happy" : "idle")}</g>`;
+  // Gate sign over the road where trucks come in (right edge), and the billboard on the grass.
+  const gxR = 268, gyR = 336;
+  ui += on(0) ? `<g><rect x="${gxR - 34}" y="${gyR - 22}" width="5" height="40" fill="#5c3a1a"/><rect x="${gxR + 22}" y="${gyR - 6}" width="5" height="40" fill="#5c3a1a"/>
+      <g transform="rotate(26 ${gxR} ${gyR - 24})"><rect x="${gxR - 46}" y="${gyR - 36}" width="84" height="20" rx="5" fill="#e9a23a" stroke="${INK}" stroke-width="2.5"/>
+      <text x="${gxR - 4}" y="${gyR - 21}" text-anchor="middle" font-size="10.5" fill="#fff" stroke="#8a4a00" stroke-width="2.5" paint-order="stroke" style="font-family:var(--display)">${t("depot_title")}</text></g></g>`
+    : `<g opacity=".35"><rect x="${gxR - 34}" y="${gyR - 22}" width="5" height="40" fill="#fff"/><rect x="${gxR + 22}" y="${gyR - 6}" width="5" height="40" fill="#fff"/></g>`;
+  ui += on(8) ? `<g><rect x="68" y="246" width="4" height="34" fill="#5c5470"/><rect x="106" y="246" width="4" height="34" fill="#5c5470"/><rect x="54" y="220" width="70" height="32" rx="4" fill="#43b3cc" stroke="${INK}" stroke-width="2.5"/>
+      <rect x="59" y="225" width="60" height="22" rx="2" fill="#fff6c8"/><text x="89" y="240" text-anchor="middle" font-size="9.5" fill="${INK}" style="font-family:var(--display)">${t("depot_title")}</text></g>`
+    : `<g opacity=".3"><rect x="54" y="220" width="70" height="32" rx="4" fill="#fff"/></g>`;
   refillOrders();
-  return `<svg viewBox="0 24 ${W} ${H - 24}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="${t("depot_title")}">${sky}${lot}${road}${fence}${gate}${traffic}${office}${scale}${dog}${lamps}${dock}${bubble}${mail}${fork}${tires}${garage}${shop}${fuel}${ordersSVG()}</svg>`;
+  return `<svg viewBox="0 0 ${YARD.w} 1430" preserveAspectRatio="xMidYMin slice" role="img" aria-label="${t("depot_title")}">
+    <image href="${yimg("bg")}" width="${YARD.w}" height="${YARD.h}"/>${layers.map(l => l[1]).join("")}
+    <g transform="scale(${F})">${ui}${ordersSVG()}</g></svg>`;
 }
 function yardTap(go) {
   if (go === "play") return $("playBtn").click();
